@@ -635,6 +635,10 @@ public class MainActivity extends Activity {
             RelayPairing.Result r = RelayPairing.parsePairCode(raw);
             if (r.ok) {
                 String vin = currentVin();
+                if (!r.zp && !Protocol.isValidVin(vin) && Protocol.isValidVin(r.devId)) {
+                    vin = r.devId.toUpperCase(Locale.ROOT);
+                    etVin.setText(vin);
+                }
                 if (Protocol.isValidVin(vin)) Prefs.put(this, Prefs.VIN, vin);
                 onPaired(r);
             } else {
