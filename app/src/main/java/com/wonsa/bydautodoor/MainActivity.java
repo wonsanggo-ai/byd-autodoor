@@ -343,6 +343,12 @@ public class MainActivity extends Activity {
         qrHint.setPadding(0, 0, 0, dp(10));
         cPair.addView(qrHint);
 
+        Button btnByd = button("BYD 계정 로그인으로 VIN 자동 가져오기", Color.parseColor("#24324A"), this::doBydLogin);
+        LinearLayout.LayoutParams bydLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bydLp.setMargins(0, 0, 0, dp(10));
+        btnByd.setLayoutParams(bydLp);
+        cPair.addView(btnByd);
+
         cPair.addView(tv("차대번호(VIN) 17자리 — 선택 (QR 연동이면 비워도 됨)", 13, SUB, false));
         etVin = edit("예: LGXCE4CB0S0123456", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         etVin.setText(Prefs.str(this, Prefs.VIN, ""));
@@ -619,6 +625,14 @@ public class MainActivity extends Activity {
         return vin;
     }
 
+    private void doBydLogin() {
+        try {
+            startActivityForResult(new Intent(this, BydLoginActivity.class), 92);
+        } catch (Throwable t) {
+            Toast.makeText(this, "로그인 화면을 열 수 없어요: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void doQrScan() {
         try {
             startActivityForResult(new Intent(this, QrScanActivity.class), 91);
@@ -630,6 +644,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 92 && resultCode == RESULT_OK && data != null) {
+            String vin = data.getStringExtra(BydLoginActivity.EXTRA_VIN);
+            if (vin != null) vin = vin.trim().toUpperCase(Locale.ROOT);
+            if (Protocol.isValidVin(vin)) {
+                etVin.setText(vin);
+                Prefs.put(this, Prefs.VIN, vin);
+                Toast.makeText(this, "BYD 계정에서 VIN을 가져왔어요: " + vin, Toast.LENGTH_SHORT).show();
+                refreshPairInfo();
+            } else {
+                Toast.makeText(this, "가져온 VIN 형식이 올바르지 않아요", Toast.LENGTH_SHORT).show();
+            }
+        }
         if (requestCode == 91 && resultCode == RESULT_OK && data != null) {
             String raw = data.getStringExtra(QrScanActivity.EXTRA_RAW);
             RelayPairing.Result r = RelayPairing.parsePairCode(raw);

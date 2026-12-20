@@ -7,3 +7,6 @@ local.properties
 build-notes.tmp
 .idea/
 .DS_Store
+
+# third-party BYD crypto tables (not redistributed; see original relay repo policy)
+app/src/main/assets/bangcle_tables.bin

@@ -38,6 +38,11 @@ public final class Prefs {
     public static final String AUX_HOLD_ON = "aux_hold_on";
     public static final String AUX_HOLD_RSSI = "aux_hold_rssi";
 
+    public static final String BYD_UID = "byd_uid";
+    public static final String BYD_SIGN = "byd_sign";
+    public static final String BYD_ENC = "byd_enc";
+    public static final String BYD_EMAIL = "byd_email";
+
     public static final String UPDATE_LAST_CHECK = "update_last_check";
     public static final String UPDATE_LAST_NOTIFIED = "update_last_notified";
     public static final String UPDATE_CACHE_JSON = "update_cache_json";
