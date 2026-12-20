@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3.1",
-  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.3.1/BYD-AutoDoor-v1.3.1.apk",
-  "sha256": "14d0f1c3ca389257044c7987fedc49aadfb720884fb2d60b1826036bcd776551",
-  "size": 92044,
-  "notes": "보조 비콘 등록·측정·위치 표시 + 앱 자동 업데이트(OTA) 추가",
-  "publishedAt": "2026-12-20T08:52:25Z"
+  "versionCode": 5,
+  "versionName": "1.3.2",
+  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.3.2/BYD-AutoDoor-v1.3.2.apk",
+  "sha256": "e3848cc4a674cc1522fef865f9a32b2251db459d388eab5004675d1c90e2a413",
+  "size": 95376,
+  "notes": "릴레이 1376 ZP 모드 호환(car/k 수신, not-ready 자동 재시도, vin_saved 표시) + 페어링 응답 진단 표시 + 서명 실패 시 재동기화 안내",
+  "publishedAt": "2026-12-20T09:48:07Z"
 }

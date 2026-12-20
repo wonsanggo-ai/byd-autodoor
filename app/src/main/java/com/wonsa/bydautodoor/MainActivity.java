@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
         bLp.setMargins(0, dp(4), 0, 0);
         btnSync.setLayoutParams(bLp);
         cPair.addView(btnSync);
-        TextView hint1 = tv("헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 합니다.", 12, SUB, false);
+        TextView hint1 = tv("헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 합니다. 릴레이 화면에 '서버 등록 중'이 보이면 차에 인터넷을 연결해 '서버 등록됨'이 될 때까지 잠시 기다리세요(자동 재시도).", 12, SUB, false);
         hint1.setPadding(0, dp(6), 0, dp(6));
         cPair.addView(hint1);
 
@@ -623,14 +623,25 @@ public class MainActivity extends Activity {
         btnCode.setEnabled(false);
         tvPairInfo.setTextColor(AMBER);
         tvPairInfo.setText("릴레이 검색 중…\n헤드유닛에서 '폰과 동기화'를 누르고, 폰이 차 Wi-Fi/핫스팟에 연결되어 있는지 확인하세요. (최대 55초)");
-        RelayPairing.pairViaMdns(getApplicationContext(), vin, r -> {
-            btnSync.setEnabled(true);
-            btnManualPair.setEnabled(true);
-            btnCode.setEnabled(true);
-            if (r.ok) onPaired(r);
-            else {
-                tvPairInfo.setTextColor(RED);
-                tvPairInfo.setText("동기화 실패: " + r.message);
+        RelayPairing.pairViaMdns(getApplicationContext(), vin, new RelayPairing.Callback() {
+            @Override
+            public void onProgress(String msg) {
+                tvPairInfo.setTextColor(AMBER);
+                tvPairInfo.setText(msg + "\n" + RelayPairing.getLastDebug());
+            }
+
+            @Override
+            public void onResult(RelayPairing.Result r) {
+                btnSync.setEnabled(true);
+                btnManualPair.setEnabled(true);
+                btnCode.setEnabled(true);
+                if (r.ok) {
+                    onPaired(r);
+                } else {
+                    Prefs.put(MainActivity.this, Prefs.PAIR_LAST_DEBUG, r.debug);
+                    tvPairInfo.setTextColor(RED);
+                    tvPairInfo.setText("동기화 실패: " + r.message + (r.debug.isEmpty() ? "" : "\n" + r.debug));
+                }
             }
         });
     }
@@ -656,15 +667,29 @@ public class MainActivity extends Activity {
         tvPairInfo.setTextColor(AMBER);
         tvPairInfo.setText("수동 동기화 중… " + ip);
         new Thread(() -> {
-            RelayPairing.Result r = RelayPairing.pairManual(ip, vin);
+            RelayPairing.Result r = RelayPairing.pairManual(ip, vin, new RelayPairing.Callback() {
+                @Override
+                public void onProgress(String msg) {
+                    runOnUiThread(() -> {
+                        tvPairInfo.setTextColor(AMBER);
+                        tvPairInfo.setText(msg + "\n" + RelayPairing.getLastDebug());
+                    });
+                }
+
+                @Override
+                public void onResult(RelayPairing.Result result) {
+                }
+            });
             runOnUiThread(() -> {
                 btnSync.setEnabled(true);
                 btnManualPair.setEnabled(true);
                 btnCode.setEnabled(true);
-                if (r.ok) onPaired(r);
-                else {
+                if (r.ok) {
+                    onPaired(r);
+                } else {
+                    Prefs.put(MainActivity.this, Prefs.PAIR_LAST_DEBUG, r.debug);
                     tvPairInfo.setTextColor(RED);
-                    tvPairInfo.setText("동기화 실패: " + r.message);
+                    tvPairInfo.setText("동기화 실패: " + r.message + (r.debug.isEmpty() ? "" : "\n" + r.debug));
                 }
             });
         }, "manual-pair").start();
@@ -686,7 +711,12 @@ public class MainActivity extends Activity {
         Prefs.put(this, Prefs.PAIR_DEV, r.devId);
         Prefs.put(this, Prefs.PAIR_KEY, r.key);
         Prefs.put(this, Prefs.PAIRED_AT, String.valueOf(System.currentTimeMillis()));
-        Toast.makeText(this, "릴레이와 동기화 완료", Toast.LENGTH_SHORT).show();
+        Prefs.put(this, Prefs.PAIR_MODE, r.zp ? "zp" : "legacy");
+        Prefs.putBool(this, Prefs.PAIR_VIN_SAVED, r.vinSaved);
+        if (r.debug != null && !r.debug.isEmpty()) Prefs.put(this, Prefs.PAIR_LAST_DEBUG, r.debug);
+        String toast = "릴레이와 동기화 완료";
+        if (r.zp) toast += r.vinSaved ? " (ZP 모드 · VIN 저장됨)" : " (ZP 모드 · VIN 미저장)";
+        Toast.makeText(this, toast, Toast.LENGTH_SHORT).show();
         if (AutoDoorService.running) sendService(AutoDoorService.ACTION_APPLY, null, false);
         refreshPairInfo();
     }
@@ -710,9 +740,20 @@ public class MainActivity extends Activity {
                 if (!at.isEmpty()) when = new SimpleDateFormat("MM-dd HH:mm", Locale.KOREA).format(new Date(Long.parseLong(at)));
             } catch (Throwable ignored) {
             }
+            boolean zp = "zp".equals(Prefs.str(this, Prefs.PAIR_MODE, ""));
+            boolean vinSaved = Prefs.bool(this, Prefs.PAIR_VIN_SAVED, false);
+            StringBuilder sb = new StringBuilder();
+            sb.append("등록됨 · ").append(zp ? "ZP car " : "devId ").append(shortKey(dev))
+                    .append(" · 키 지문 ").append(Protocol.keyFingerprint(key))
+                    .append("\n등록 시각: ").append(when.isEmpty() ? "-" : when)
+                    .append(" · VIN ").append(shortKey(Prefs.str(this, Prefs.VIN, "")));
+            if (zp) {
+                sb.append("\n모드: ZP(릴레이 서버 등록형)").append(vinSaved
+                        ? " · 릴레이에 VIN 저장됨 ✓"
+                        : " · ⚠ 릴레이에 VIN이 저장되지 않아 공용 비콘 UUID를 쓸 수 있음");
+            }
             tvPairInfo.setTextColor(GREEN);
-            tvPairInfo.setText("등록됨 · devId " + shortKey(dev) + " · 키 지문 " + Protocol.keyFingerprint(key)
-                    + "\n등록 시각: " + (when.isEmpty() ? "-" : when) + " · VIN " + shortKey(Prefs.str(this, Prefs.VIN, "")));
+            tvPairInfo.setText(sb.toString());
         }
     }
 

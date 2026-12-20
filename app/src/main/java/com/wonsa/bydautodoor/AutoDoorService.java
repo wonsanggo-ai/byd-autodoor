@@ -792,6 +792,10 @@ public class AutoDoorService extends Service {
             } else {
                 lastCommandResult = actKr + " 실패: " + (clean.isEmpty() ? "알 수 없는 오류" : clean);
                 addLog(lastCommandResult);
+                String low = clean.toLowerCase(Locale.ROOT);
+                if (low.contains("서명 검증 실패") || low.contains("unauthorized")) {
+                    addLog("힌트: 릴레이 키/비콘 UUID가 바뀌었을 수 있어요 — 헤드유닛 '폰과 동기화' 후 다시 등록하세요");
+                }
             }
             lastCommandResultAt = t;
             updateNotification(true);

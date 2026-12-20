@@ -23,8 +23,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RelayPairing {
     private static final int[] PORTS = {8765, 8766, 8767};
     private static final String NSD_TYPE = "_linklock-pair._tcp.";
+    private static final long RETRY_WINDOW_MS = 45000;
+    private static final long RETRY_GAP_MS = 2500;
+
+    private static volatile String lastDebug = "";
 
     private RelayPairing() {
+    }
+
+    public static String getLastDebug() {
+        return lastDebug;
     }
 
     public static final class Result {
@@ -32,20 +40,39 @@ public final class RelayPairing {
         public final String devId;
         public final String key;
         public final String message;
+        public final boolean zp;
+        public final boolean vinSaved;
+        public final boolean retry;
+        public final String debug;
 
         Result(boolean ok, String devId, String key, String message) {
+            this(ok, devId, key, message, false, false, false, "");
+        }
+
+        Result(boolean ok, String devId, String key, String message, boolean zp, boolean vinSaved, boolean retry, String debug) {
             this.ok = ok;
             this.devId = devId == null ? "" : devId;
             this.key = key == null ? "" : key;
             this.message = message == null ? "" : message;
+            this.zp = zp;
+            this.vinSaved = vinSaved;
+            this.retry = retry;
+            this.debug = debug == null ? "" : debug;
+        }
+
+        boolean connectFailure() {
+            return message.startsWith("연결 거부") || message.startsWith("시간 초과") || message.contains("ConnectException");
         }
     }
 
     public interface Callback {
+        default void onProgress(String msg) {
+        }
+
         void onResult(Result r);
     }
 
-    /** Parses linklock://pair?d=...&k=... or linklock://pair?c=...&k=... (also plain d=&k=). */
+    /** Parses linklock://pair?d=...&k=... or linklock://pair?c=...&k=... (ZP) or plain d=&k=. */
     public static Result parsePairCode(String raw) {
         if (raw == null) return new Result(false, "", "", "코드가 비어 있어요");
         String s = raw.trim();
@@ -54,20 +81,29 @@ public final class RelayPairing {
             if (s.contains("?")) q = s.substring(s.indexOf('?') + 1);
             Uri uri = Uri.parse("x://pair?" + q);
             String d = uri.getQueryParameter("d");
-            if (d == null || d.isEmpty()) d = uri.getQueryParameter("c");
+            String c = uri.getQueryParameter("c");
+            boolean zp = (d == null || d.isEmpty()) && c != null && !c.isEmpty();
+            if (d == null || d.isEmpty()) d = c;
             String k = uri.getQueryParameter("k");
             if (k == null) k = uri.getQueryParameter("key");
             if (k == null || k.trim().isEmpty()) {
                 return new Result(false, "", "", "페어링 코드에 키(k)가 없어요");
             }
-            return new Result(true, d == null ? "" : d.trim(), k.trim(), "코드 확인됨");
+            return new Result(true, d == null ? "" : d.trim(), k.trim(), "코드 확인됨", zp, false, false, "");
         } catch (Exception e) {
             return new Result(false, "", "", "코드 형식이 올바르지 않아요");
         }
     }
 
+    private static String abbreviate(String s, int max) {
+        if (s == null) return "";
+        String one = s.replace('\n', ' ').replace('\r', ' ').trim();
+        return one.length() <= max ? one : one.substring(0, max) + "…";
+    }
+
     private static Result postLanPair(String host, int port, String vin) {
         HttpURLConnection c = null;
+        String dbg = "";
         try {
             URL url = new URL("http://" + host + ":" + port + "/lan-pair");
             c = (HttpURLConnection) url.openConnection();
@@ -87,17 +123,21 @@ public final class RelayPairing {
             int code = c.getResponseCode();
             InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
             String text = readAll(is);
-            if (text.isEmpty()) return new Result(false, "", "", "응답 없음 (HTTP " + code + ")");
+            dbg = "POST " + host + ":" + port + "/lan-pair → HTTP " + code + " " + abbreviate(text, 200);
+            lastDebug = dbg;
+            if (text.isEmpty()) return new Result(false, "", "", "응답 없음 (HTTP " + code + ")", false, false, false, dbg);
             JSONObject o = new JSONObject(text);
             if (!o.optBoolean("ok", false)) {
                 String err = o.optString("error", "unknown");
                 String msg;
+                boolean retry = false;
                 switch (err) {
                     case "closed":
                         msg = "페어링 창이 닫혀 있어요. 헤드유닛에서 '폰과 동기화'를 누른 뒤 60초 안에 다시 시도하세요.";
                         break;
                     case "not-ready":
-                        msg = "릴레이가 아직 준비되지 않았어요. 잠시 후 다시 시도하세요.";
+                        msg = "릴레이가 아직 준비되지 않았어요 (서버 등록 중). 차 헤드유닛이 인터넷(핫스팟/와이파이)에 연결돼 있는지 확인하세요.";
+                        retry = true;
                         break;
                     case "vin":
                         msg = "VIN 형식이 올바르지 않아요. 17자리 VIN을 확인하세요.";
@@ -105,25 +145,75 @@ public final class RelayPairing {
                     default:
                         msg = "릴레이 응답 오류: " + err;
                 }
-                return new Result(false, "", "", msg);
+                return new Result(false, "", "", msg, false, false, retry, dbg);
             }
+            String car = o.optString("car", "");
             String dev = o.optString("devId", "");
-            if (dev.isEmpty()) dev = o.optString("car", "");
+            boolean zp = !car.isEmpty();
+            if (dev.isEmpty()) dev = car;
+            boolean vinSaved = o.optBoolean("vin_saved", false);
             String k = o.optString("k", "");
-            if (k.isEmpty()) return new Result(false, "", "", "릴레이가 키를 보내지 않았어요");
-            return new Result(true, dev, k, "릴레이와 동기화 완료");
+            if (k.isEmpty()) return new Result(false, "", "", "릴레이가 키를 보내지 않았어요", zp, vinSaved, false, dbg);
+            return new Result(true, dev, k, "릴레이와 동기화 완료", zp, vinSaved, false, dbg);
         } catch (java.net.ConnectException e) {
-            return new Result(false, "", "", "연결 거부됨");
+            lastDebug = "POST " + host + ":" + port + "/lan-pair → 연결 거부됨";
+            return new Result(false, "", "", "연결 거부됨", false, false, false, lastDebug);
         } catch (java.net.SocketTimeoutException e) {
-            return new Result(false, "", "", "시간 초과");
+            lastDebug = "POST " + host + ":" + port + "/lan-pair → 시간 초과";
+            return new Result(false, "", "", "시간 초과", false, false, false, lastDebug);
         } catch (Exception e) {
-            return new Result(false, "", "", e.getClass().getSimpleName() + ": " + e.getMessage());
+            lastDebug = "POST " + host + ":" + port + "/lan-pair → " + e.getClass().getSimpleName() + ": " + e.getMessage();
+            return new Result(false, "", "", e.getClass().getSimpleName() + ": " + e.getMessage(), false, false, false, lastDebug);
         } finally {
             if (c != null) c.disconnect();
         }
     }
 
+    private static Result pairManualBlocking(String host, int[] ports, String vin, Callback progress) {
+        long deadline = System.currentTimeMillis() + RETRY_WINDOW_MS;
+        Result last = new Result(false, "", "", "연결 실패");
+        int attempt = 0;
+        while (true) {
+            attempt++;
+            boolean sawRetry = false;
+            boolean sawConn = false;
+            for (int port : ports) {
+                last = postLanPair(host, port, vin);
+                if (last.ok) return last;
+                if (last.retry) {
+                    sawRetry = true;
+                    break;
+                }
+                if (last.connectFailure()) {
+                    sawConn = true;
+                    continue;
+                }
+                return last;
+            }
+            boolean canRetry = sawRetry || sawConn;
+            if (!canRetry || System.currentTimeMillis() >= deadline) {
+                if (sawRetry || last.retry) {
+                    last = new Result(false, "", "", "릴레이가 아직 서버 등록(ZP) 중이에요. 차 헤드유닛을 인터넷(핫스팟/와이파이)에 연결한 뒤 '폰과 동기화'를 다시 눌러 주세요.", false, false, false, last.debug);
+                }
+                return last;
+            }
+            if (progress != null) {
+                if (sawRetry) progress.onProgress("릴레이 서버 등록 대기 중… (" + attempt + "회 재시도)");
+                else progress.onProgress("릴레이 응답 대기 중… (" + attempt + "회 재시도)");
+            }
+            try {
+                Thread.sleep(RETRY_GAP_MS);
+            } catch (InterruptedException ie) {
+                return last;
+            }
+        }
+    }
+
     public static Result pairManual(String hostPort, String vin) {
+        return pairManual(hostPort, vin, null);
+    }
+
+    public static Result pairManual(String hostPort, String vin, Callback progress) {
         if (!Protocol.isValidVin(vin)) {
             return new Result(false, "", "", "VIN 17자리를 정확히 입력하세요");
         }
@@ -140,16 +230,7 @@ public final class RelayPairing {
             } catch (NumberFormatException ignored) {
             }
         }
-        String lastMsg = "연결 실패";
-        for (int port : ports) {
-            Result r = postLanPair(host, port, vin);
-            if (r.ok) return r;
-            lastMsg = r.message;
-            if (!lastMsg.startsWith("연결 거부") && !lastMsg.startsWith("시간 초과") && !lastMsg.contains("ConnectException")) {
-                return r;
-            }
-        }
-        return new Result(false, "", "", lastMsg);
+        return pairManualBlocking(host, ports, vin, progress);
     }
 
     /** Discovers "_linklock-pair._tcp." on the current Wi-Fi and posts /lan-pair to the found relay. */
@@ -174,7 +255,6 @@ public final class RelayPairing {
         final AtomicBoolean resolving = new AtomicBoolean(false);
         final NsdManager.DiscoveryListener[] discHolder = new NsdManager.DiscoveryListener[1];
 
-        final Runnable finish = null;
         final Runnable timeout = new Runnable() {
             @Override
             public void run() {
@@ -221,25 +301,32 @@ public final class RelayPairing {
                 final String fHost = host;
                 final int fPort = info.getPort();
                 if (!finished.compareAndSet(false, true)) return;
+                main.removeCallbacks(timeout);
                 try {
                     if (discHolder[0] != null) fNsd.stopServiceDiscovery(discHolder[0]);
                 } catch (Throwable ignored) {
                 }
                 new Thread(() -> {
                     int[] ports = fPort > 0 ? new int[]{fPort, 8765, 8766, 8767} : PORTS;
-                    Result last = new Result(false, "", "", "연결 실패");
-                    for (int i = 0; i < ports.length; i++) {
-                        if (i > 0) {
-                            int prev = ports[i - 1];
-                            boolean dup = false;
-                            for (int j = 0; j < i; j++) if (ports[j] == ports[i]) dup = true;
-                            if (dup) continue;
-                        }
-                        last = postLanPair(fHost, ports[i], vin);
-                        if (last.ok) break;
+                    int[] uniq = new int[ports.length];
+                    int n = 0;
+                    for (int p : ports) {
+                        boolean dup = false;
+                        for (int j = 0; j < n; j++) if (uniq[j] == p) dup = true;
+                        if (!dup) uniq[n++] = p;
                     }
-                    final Result fr = last;
-                    main.removeCallbacks(timeout);
+                    int[] use = new int[n];
+                    System.arraycopy(uniq, 0, use, 0, n);
+                    Result fr = pairManualBlocking(fHost, use, vin, new Callback() {
+                        @Override
+                        public void onProgress(String msg) {
+                            main.post(() -> cb.onProgress(msg));
+                        }
+
+                        @Override
+                        public void onResult(Result r) {
+                        }
+                    });
                     main.post(() -> cb.onResult(fr));
                 }, "lan-pair").start();
             }

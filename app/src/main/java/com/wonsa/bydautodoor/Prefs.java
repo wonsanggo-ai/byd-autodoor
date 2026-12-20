@@ -27,6 +27,9 @@ public final class Prefs {
     public static final String COOLDOWN_S = "cooldown_s";
 
     public static final String LAST_RELAY_IP = "last_relay_ip";
+    public static final String PAIR_MODE = "pair_mode";
+    public static final String PAIR_VIN_SAVED = "pair_vin_saved";
+    public static final String PAIR_LAST_DEBUG = "pair_last_debug";
 
     public static final String AUX_BEACONS = "aux_beacons";
     public static final String AUX_APPROACH_ON = "aux_approach_on";
