@@ -27,7 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 public final class UpdateManager {
-    public static final String MANIFEST_URL = "https://github.com/wonsanggo-ai/byd-autodoor/releases/latest/download/update.json";
+    public static final String MANIFEST_URL = "https://raw.githubusercontent.com/wonsanggo-ai/byd-autodoor/main/update.json";
     private static final String CH_ID = "autodoor_update";
     private static final int NOTIF_ID = 1002;
     public static final long CHECK_INTERVAL_MS = 6 * 3600_000L;

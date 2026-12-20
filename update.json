@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.3",
+  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.3/BYD-AutoDoor-v1.3.apk",
+  "sha256": "1ecad28ca1bed10183c954ea0661eacc858384a7abfbbae173b235594d4af133",
+  "size": 173869,
+  "notes": "보조 비콘 등록·측정·위치 표시 + 앱 자동 업데이트(OTA) 추가",
+  "publishedAt": "2026-12-20T08:51:46Z"
+}
