@@ -70,19 +70,10 @@ cp "$APK" "$NAME"
 SHA=$(sha256sum "$NAME" | awk '{print $1}')
 SIZE=$(stat -c %s "$NAME")
 URL="https://github.com/$REPO/releases/download/$TAG/$NAME"
-python - "$NEW_CODE" "$NEW_NAME" "$URL" "$SHA" "$SIZE" "$NOTES" > update.json <<'PY'
-import datetime, json, sys
-code, name, url, sha, size, notes = sys.argv[1:7]
-print(json.dumps({
-    "versionCode": int(code),
-    "versionName": name,
-    "apkUrl": url,
-    "sha256": sha,
-    "size": int(size),
-    "notes": notes,
-    "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-}, ensure_ascii=False, indent=2))
-PY
+# 노트는 UTF-8 파일로 넘겨 Windows 콘솔 인코딩(cp949) 영향을 받지 않게 한다
+printf '%s' "$NOTES" > build-notes.tmp
+python make_update.py "$NEW_CODE" "$NEW_NAME" "$URL" "$SHA" "$SIZE" build-notes.tmp update.json
+rm -f build-notes.tmp
 
 echo "== Git commit & push =="
 if [[ ! -d .git ]]; then
