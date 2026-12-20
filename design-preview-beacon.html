@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYD AutoDoor — 보조 비콘 화면 미리보기</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #05080f; color: #E8EEF7; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif; }
+  .stage { display: flex; justify-content: center; gap: 32px; padding: 20px 16px 60px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { width: 412px; max-width: 100%; background: #0B111C; border-radius: 34px; border: 1px solid #1e2a40; box-shadow: 0 24px 80px rgba(0,0,0,.65), 0 0 0 8px #0d1420; overflow: hidden; }
+  .statusbar { height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12px; color: #93A4BD; }
+  .screen { padding: 16px 16px 30px; }
+  .title { font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+  .sub { font-size: 13px; color: #93A4BD; margin-top: 2px; margin-bottom: 12px; }
+  .section { font-size: 13px; color: #4C9AFF; font-weight: 700; margin: 6px 0 10px; }
+  .card { background: #141D2E; border: 1px solid #24324A; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .green { color: #35D07F; } .amber { color: #FFB020; } .red { color: #FF5A5A; } .sub2 { color: #93A4BD; } .accent { color: #4C9AFF; }
+  .bold { font-weight: 700; }
+  .switch { position: relative; width: 46px; height: 26px; flex: none; }
+  .switch input { display: none; }
+  .track { position: absolute; inset: 0; background: #2b3a55; border-radius: 999px; transition: .15s; }
+  .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #cfd8e6; transition: .15s; }
+  .switch input:checked + .track { background: #2E7DFF; }
+  .switch input:checked + .track::after { left: 23px; background: #fff; }
+  .label { font-size: 15px; }
+  .small { font-size: 12px; color: #93A4BD; line-height: 1.5; }
+  .input { background: #0E1624; border: 1px solid #24324A; border-radius: 10px; padding: 11px 12px; font-size: 14px; color: #E8EEF7; margin: 6px 0; }
+  .input.ph { color: #5F7190; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; color: #fff; font-size: 14px; font-weight: 600; padding: 11px 14px; }
+  .btn.blue { background: #1F6FEB; } .btn.slate { background: #24324A; } .btn.red { background: #4A2431; } .btn.sm { padding: 7px 8px; font-size: 13px; border-radius: 8px; }
+  .btn.full { width: 100%; margin-top: 6px; }
+  .flex { display: flex; gap: 8px; align-items: center; }
+  .flex > .grow { flex: 1; min-width: 0; }
+  .aux-summary { font-size: 13px; color: #93A4BD; line-height: 1.7; white-space: pre-line; padding: 8px 0 4px; }
+  .aux-summary b { color: #E8EEF7; }
+  .slider { margin-top: 10px; }
+  .slider .head { display: flex; justify-content: space-between; font-size: 14px; gap: 8px; }
+  .slider .head .name { color: #93A4BD; }
+  .slider .head .val { font-weight: 700; white-space: nowrap; }
+  .bar { height: 4px; background: #26344d; border-radius: 99px; margin-top: 12px; position: relative; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #4C9AFF; border-radius: 99px; }
+  .bar .knob { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #4C9AFF; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(76,154,255,.18); }
+  .cand { border: 1px solid #24324A; background: #0E1624; border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .cand.sel { border-color: #4C9AFF; background: #1B3358; }
+  .cand .t { font-size: 14px; font-weight: 700; }
+  .cand .d { font-size: 12px; color: #93A4BD; margin-top: 3px; }
+  .logs { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 12px; color: #93A4BD; line-height: 1.6; white-space: pre-wrap; }
+  .measure-title { font-size: 14px; font-weight: 700; color: #4C9AFF; }
+  .measure-rssi { font-size: 20px; font-weight: 800; padding: 6px 0 2px; }
+  .records { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #93A4BD; line-height: 1.65; white-space: pre-wrap; padding-top: 8px; }
+  .caption { color: #93A4BD; font-size: 13px; text-align: center; margin-bottom: 4px; }
+  .caption b { color: #E8EEF7; }
+  .mini-title { font-size: 12px; color: #93A4BD; margin-top: 8px; }
+  .slot-label { font-size: 14px; font-weight: 700; color: #E8EEF7; padding: 6px 0 2px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+  .badge.blue { background: #1F3A66; color: #9CC4FF; }
+  .badge.amber { background: #4A3A17; color: #FFD27A; }
+  .badge.green { background: #17402E; color: #8FE6BC; }
+</style>
+</head>
+<body>
+<div class="caption" style="padding-top:16px"><b>BYD AutoDoor</b> — 보조 비콘 등록·측정 + 설치 위치 표시 화면 (정적 미리보기)</div>
+<div class="stage">
+
+  <!-- ===================== 메인 화면: 보조 비콘 영역 ===================== -->
+  <div class="phone">
+    <div class="statusbar"><span>17:34</span><span>LTE ▮▮▮ 84%</span></div>
+    <div class="screen">
+      <div class="title" style="font-size:22px">BYD AutoDoor</div>
+      <div class="sub">씨라이언7 근접 자동 문열림 · 자동 잠금</div>
+
+      <div class="section">실시간 근접 상태</div>
+      <div class="card" style="padding:12px 16px">
+        <div class="row"><span class="green bold" style="font-size:16px">가까움 (NEAR)</span><span class="small">보조 비콘 근접 보조 ON</span></div>
+        <div class="small" style="margin-top:4px; line-height:1.6">RSSI -69 dBm(평활) · 잠김 · 0.4초 전 · 열림 기준 -67 → <b style="color:#E8EEF7">-75 dBm</b></div>
+      </div>
+
+      <div class="section">보조 비콘 (차량 설치 위치)</div>
+      <div class="card">
+        <svg viewBox="0 0 340 268" width="100%" height="268" role="img" aria-label="차량 보조 비콘 설치 위치">
+          <text x="170" y="14" text-anchor="middle" fill="#93A4BD" font-size="11" font-weight="700">앞</text>
+          <text x="170" y="263" text-anchor="middle" fill="#93A4BD" font-size="11" font-weight="700">뒤</text>
+          <!-- wheels -->
+          <rect x="108" y="66" width="10" height="60" rx="4" fill="#0A0F19"/>
+          <rect x="222" y="66" width="10" height="60" rx="4" fill="#0A0F19"/>
+          <rect x="108" y="180" width="10" height="60" rx="4" fill="#0A0F19"/>
+          <rect x="222" y="180" width="10" height="60" rx="4" fill="#0A0F19"/>
+          <!-- body -->
+          <rect x="112" y="26" width="116" height="204" rx="24" fill="#1B2740" stroke="#3B5175" stroke-width="1.5"/>
+          <!-- windshield / rear window / roof -->
+          <polygon points="128,62 212,62 200,88 140,88" fill="#0E1624"/>
+          <polygon points="140,170 200,170 208,190 132,190" fill="#0E1624"/>
+          <rect x="140" y="94" width="60" height="66" rx="8" fill="#22304A"/>
+          <!-- markers -->
+          <!-- FL -->
+          <text x="58" y="54" text-anchor="middle" fill="#93A4BD" font-size="9">앞 좌</text>
+          <circle cx="58" cy="78" r="21" fill="#1E8E5A" stroke="#9BE8C2" stroke-width="1.5"/>
+          <text x="58" y="76" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">도어</text>
+          <text x="58" y="89" text-anchor="middle" fill="#fff" font-size="10">-58 dBm</text>
+          <!-- TRUNK -->
+          <text x="170" y="152" text-anchor="middle" fill="#93A4BD" font-size="9" style="opacity:0">트렁크</text>
+          <circle cx="170" cy="206" r="19" fill="#1F5FBF" stroke="#9BE8C2" stroke-width="1.5"/>
+          <text x="170" y="204" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">트렁크</text>
+          <text x="170" y="217" text-anchor="middle" fill="#fff" font-size="10">-66 dBm</text>
+          <!-- RR -->
+          <text x="282" y="176" text-anchor="middle" fill="#93A4BD" font-size="9">뒤 우</text>
+          <circle cx="282" cy="200" r="21" fill="#1F5FBF" stroke="#9BE8C2" stroke-width="1.5"/>
+          <text x="282" y="198" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">뒤태그</text>
+          <text x="282" y="211" text-anchor="middle" fill="#fff" font-size="10">-71 dBm</text>
+        </svg>
+        <div class="aux-summary"><span class="green">●</span> 도어 · 앞 좌 · -58 dBm · 0.4초 전
+<span class="green">●</span> 트렁크 · 트렁크 · -66 dBm · 0.6초 전
+<span class="green">●</span> 뒤태그 · 뒤 우 · -71 dBm · 0.8초 전
+<b>내 위치 추정: 앞 좌 근처 (가장 강한 비콘 기준)</b>
+<b>뒤−앞 = -13 dB · 앞쪽이 더 가까움 (앞에서 접근)</b></div>
+        <div class="btn blue full">보조 비콘 등록·측정</div>
+      </div>
+
+      <div class="section">보조 비콘 판정</div>
+      <div class="card">
+        <div class="row"><div class="label" style="font-size:14px">접근 보조 사용 (보조 비콘이 가까우면 열림 기준을 잠깐 낮춤)</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
+        <div class="small">기준 이상으로 연속 2번 잡히면 4초간 켜지고, 열림 기준을 8 dB 낮춥니다. 공장 기본 식별값 iBeacon은 접근 보조에서 제외됩니다.</div>
+        <div class="slider"><div class="head"><span class="name">접근 보조 기준 (이 값 이상이면 보조 비콘 근접)</span><span class="val">-62 dBm</span></div><div class="bar"><div class="fill" style="width:56%"></div><div class="knob" style="left:56%"></div></div></div>
+        <div class="row" style="margin-top:14px"><div class="label" style="font-size:14px">이탈 보류 사용 (보조 비콘이 가까우면 자동 잠금 보류)</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
+        <div class="small">등록한 비콘 중 하나라도 이 값 이상이면 이탈 잠금을 보류합니다. 값이 클수록(−45) 아주 가까울 때만 보류합니다. 트렁크 작업 중 잠금 방지에 유용합니다.</div>
+        <div class="slider"><div class="head"><span class="name">이탈 보류 기준</span><span class="val">-70 dBm</span></div><div class="bar"><div class="fill" style="width:44%"></div><div class="knob" style="left:44%"></div></div></div>
+      </div>
+
+      <div class="section">최근 로그</div>
+      <div class="card">
+        <div class="logs">17:34:12 자동 잠금 실행
+17:34:09 보조 비콘 근접 → 자동 잠금 보류 (트렁크 작업 등)
+17:34:05 이탈 감지 (비콘 끊김)
+17:34:02 자동 잠금 예약 (+3초)
+17:33:56 보조 비콘 근접 보조 켜짐 (열림 기준 -67 → -75 dBm)
+17:33:54 근접 감지 (-69 dBm)
+17:33:52 자동 해제 실행
+17:33:50 근접 감지 (-72 dBm)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 보조 비콘 등록·측정 화면 ===================== -->
+  <div class="phone">
+    <div class="statusbar"><span>17:35</span><span>LTE ▮▮▮ 84%</span></div>
+    <div class="screen">
+      <div class="title">보조 비콘 등록·측정</div>
+      <div class="sub" style="line-height:1.5">차에 단 블루투스 태그(보조 비콘)를 자리별로 등록하고, 서 있는 곳마다 신호를 재 둡니다. 재 둔 기록은 메인의 신호 막대와 내 위치 추정에 쓰여요. 이탈 보류·접근 보조는 메인 화면의 '보조 비콘 판정'에서 켜요.</div>
+
+      <div class="section">1. 주변 비콘 찾기</div>
+      <div class="card">
+        <div class="btn blue full" style="margin-top:0">스캔 중지</div>
+        <div class="small accent" style="padding:8px 0 2px">검색 중… 발견 4개 · 6초 경과</div>
+        <div class="cand sel">
+          <div class="t">도어태그 · iBeacon e87bedd1… · 1/7</div>
+          <div class="d">RSSI -58 dBm · A4:C1:38:7F:20:9B</div>
+        </div>
+        <div class="cand">
+          <div class="t">트렁크태그 · iBeacon e87bedd1… · 2/5</div>
+          <div class="d">RSSI -67 dBm · C8:2B:96:11:4A:20</div>
+        </div>
+        <div class="cand">
+          <div class="t">보조 비콘 3 · iBeacon 01122334… · 0/0</div>
+          <div class="d" style="color:#FFB020">RSSI -72 dBm · D4:6A:6A:03:1C:55 · 공장 기본 식별값</div>
+        </div>
+        <div class="cand">
+          <div class="t">ESP32-Tag</div>
+          <div class="d">RSSI -75 dBm · F0:24:F9:AB:12:77</div>
+        </div>
+      </div>
+
+      <div class="section">2. 선택한 비콘 등록</div>
+      <div class="card">
+        <div class="accent bold" style="font-size:14px">새 비콘 등록 · iBeacon e87bedd1… 1/7</div>
+        <div class="small" style="padding:4px 0 6px">선택한 비콘 신호: -58 dBm · 0.3초 전</div>
+
+        <div class="small">이름</div>
+        <div class="input">도어태그</div>
+
+        <div class="mini-title">설치 자리 — 아래 차 그림에서 탭하세요</div>
+        <div class="slot-label">선택한 자리: 앞 좌 (FL)</div>
+        <svg viewBox="0 0 340 288" width="100%" height="288" role="img" aria-label="비콘 설치 자리 선택">
+          <text x="170" y="14" text-anchor="middle" fill="#93A4BD" font-size="11" font-weight="700">앞</text>
+          <text x="170" y="286" text-anchor="middle" fill="#93A4BD" font-size="11" font-weight="700">뒤</text>
+          <rect x="108" y="82" width="10" height="52" rx="4" fill="#0A0F19"/>
+          <rect x="222" y="82" width="10" height="52" rx="4" fill="#0A0F19"/>
+          <rect x="108" y="176" width="10" height="52" rx="4" fill="#0A0F19"/>
+          <rect x="222" y="176" width="10" height="52" rx="4" fill="#0A0F19"/>
+          <rect x="112" y="44" width="116" height="182" rx="24" fill="#1B2740" stroke="#3B5175" stroke-width="1.5"/>
+          <polygon points="128,76 212,76 200,100 140,100" fill="#0E1624"/>
+          <polygon points="140,172 200,172 208,190 132,190" fill="#0E1624"/>
+          <rect x="140" y="104" width="60" height="62" rx="8" fill="#22304A"/>
+          <!-- pick slots -->
+          <g font-size="11" font-weight="700" text-anchor="middle">
+            <circle cx="62" cy="88" r="22" fill="#4C9AFF" stroke="#fff" stroke-width="2.5"/>
+            <text x="62" y="86" fill="#fff">앞 좌</text><text x="62" y="100" fill="#fff" font-size="9" font-weight="400">FL</text>
+            <circle cx="170" cy="44" r="22" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="170" y="42" fill="#93A4BD">앞 중</text><text x="170" y="56" fill="#93A4BD" font-size="9" font-weight="400">FC</text>
+            <circle cx="278" cy="88" r="22" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="278" y="86" fill="#93A4BD">앞 우</text><text x="278" y="100" fill="#93A4BD" font-size="9" font-weight="400">FR</text>
+            <circle cx="62" cy="214" r="22" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="62" y="212" fill="#93A4BD">뒤 좌</text><text x="62" y="226" fill="#93A4BD" font-size="9" font-weight="400">RL</text>
+            <circle cx="170" cy="252" r="22" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="170" y="250" fill="#93A4BD">뒤 중</text><text x="170" y="264" fill="#93A4BD" font-size="9" font-weight="400">RC</text>
+            <circle cx="278" cy="214" r="22" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="278" y="212" fill="#93A4BD">뒤 우</text><text x="278" y="226" fill="#93A4BD" font-size="9" font-weight="400">RR</text>
+            <circle cx="170" cy="186" r="19" fill="#28364F" stroke="#3B5175" stroke-width="1.2"/>
+            <text x="170" y="184" fill="#93A4BD">트렁크</text><text x="170" y="196" fill="#93A4BD" font-size="9" font-weight="400">TRUNK</text>
+          </g>
+          <text x="170" y="282" text-anchor="middle" fill="#93A4BD" font-size="12">그림에서 비콘을 설치한 자리를 탭하세요</text>
+        </svg>
+
+        <div class="small" style="margin-top:6px">위치 메모 (선택)</div>
+        <div class="input">운전석 도어 B필러 아래</div>
+        <div class="btn blue full">이 비콘 등록 저장</div>
+      </div>
+
+      <div class="section">3. 등록된 보조 비콘</div>
+      <div class="card">
+        <div class="small">총 1개 · 자리를 탭하면 위치가 표시되고, '수정'으로 이름·자리를 바꿀 수 있어요.</div>
+        <div class="cand">
+          <div class="t">도어태그 · 앞 좌</div>
+          <div class="d">e87bedd1… · 1/7 · 측정 4개</div>
+          <div class="d">위치 메모: 운전석 도어 B필러 아래</div>
+          <div class="flex" style="margin-top:8px">
+            <div class="btn slate sm grow">수정</div>
+            <div class="btn blue sm grow">측정</div>
+            <div class="btn red sm grow">삭제</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">4. 신호 측정 (위치 추정 보정)</div>
+      <div class="card">
+        <div class="measure-title">측정 중: 도어태그 · 앞 좌</div>
+        <div class="measure-rssi green">현재 신호 -58 dBm · 0.3초 전</div>
+        <div class="small">자리별로 한 번씩 재 주세요. 서 있는 곳 이름을 적고 '현재 신호 기록'을 누르면 저장됩니다.</div>
+        <div class="input">운전석 문 앞 1m</div>
+        <div class="flex">
+          <div class="btn blue grow">현재 신호 기록</div>
+          <div class="btn slate grow">기록 지우기</div>
+        </div>
+        <div class="records">기록 4개 · 평균 -60 dBm
+17:35:18 · 운전석 문 앞 1m · -58 dBm
+17:35:02 · 운전석 문 앞 2m · -64 dBm
+17:34:45 · 운전석 쪽 뒤 1m · -63 dBm
+17:34:20 · 차 앞 범퍼 1m · -55 dBm</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
