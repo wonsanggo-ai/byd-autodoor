@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
     private boolean updating = false;
     private Switch swService;
     private EditText etVin, etIp, etCode;
-    private Button btnSync, btnManualPair, btnCode, btnUnlock, btnLock;
+    private Button btnQr, btnSync, btnManualPair, btnCode, btnUnlock, btnLock;
 
     private final Runnable poller = new Runnable() {
         @Override
@@ -334,17 +334,26 @@ public class MainActivity extends Activity {
         // Pairing
         root.addView(sectionTitle("릴레이 연결 (1회 등록)"));
         LinearLayout cPair = card();
-        cPair.addView(tv("차대번호(VIN) 17자리", 13, SUB, false));
+        btnQr = button("QR 코드 스캔으로 연동 (헤드유닛 화면)", Color.parseColor("#2E7D32"), this::doQrScan);
+        LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qrLp.setMargins(0, 0, 0, dp(6));
+        btnQr.setLayoutParams(qrLp);
+        cPair.addView(btnQr);
+        TextView qrHint = tv("가장 간단한 방법: 헤드유닛 릴레이 화면의 '폰과 동기화 (QR)' 코드를 카메라로 비추면 바로 연동됩니다. 이 방법은 VIN 입력이 필요 없어요.", 12, SUB, false);
+        qrHint.setPadding(0, 0, 0, dp(10));
+        cPair.addView(qrHint);
+
+        cPair.addView(tv("차대번호(VIN) 17자리 — 선택 (QR 연동이면 비워도 됨)", 13, SUB, false));
         etVin = edit("예: LGXCE4CB0S0123456", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         etVin.setText(Prefs.str(this, Prefs.VIN, ""));
         cPair.addView(etVin);
 
-        btnSync = button("릴레이와 동기화 (같은 Wi-Fi)", Color.parseColor("#1F6FEB"), this::doMdnsPair);
+        btnSync = button("릴레이와 동기화 (같은 Wi-Fi, VIN 필요)", Color.parseColor("#1F6FEB"), this::doMdnsPair);
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bLp.setMargins(0, dp(4), 0, 0);
         btnSync.setLayoutParams(bLp);
         cPair.addView(btnSync);
-        TextView hint1 = tv("헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 합니다. 릴레이 화면에 '서버 등록 중'이 보이면 차에 인터넷을 연결해 '서버 등록됨'이 될 때까지 잠시 기다리세요(자동 재시도).", 12, SUB, false);
+        TextView hint1 = tv("Wi-Fi 동기화: 헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 하고 VIN이 필요합니다. 릴레이 화면에 '서버 등록 중'이 보이면 차에 인터넷을 연결해 '서버 등록됨'이 될 때까지 잠시 기다리세요(자동 재시도).", 12, SUB, false);
         hint1.setPadding(0, dp(6), 0, dp(6));
         cPair.addView(hint1);
 
@@ -610,11 +619,36 @@ public class MainActivity extends Activity {
         return vin;
     }
 
+    private void doQrScan() {
+        try {
+            startActivityForResult(new Intent(this, QrScanActivity.class), 91);
+        } catch (Throwable t) {
+            Toast.makeText(this, "카메라 화면을 열 수 없어요: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 91 && resultCode == RESULT_OK && data != null) {
+            String raw = data.getStringExtra(QrScanActivity.EXTRA_RAW);
+            RelayPairing.Result r = RelayPairing.parsePairCode(raw);
+            if (r.ok) {
+                String vin = currentVin();
+                if (Protocol.isValidVin(vin)) Prefs.put(this, Prefs.VIN, vin);
+                onPaired(r);
+            } else {
+                tvPairInfo.setTextColor(RED);
+                tvPairInfo.setText("QR 코드 오류: " + r.message);
+            }
+        }
+    }
+
     private void doMdnsPair() {
         String vin = currentVin();
         if (!Protocol.isValidVin(vin)) {
             tvPairInfo.setTextColor(RED);
-            tvPairInfo.setText("VIN 17자리를 정확히 입력하세요 (I/O/Q 제외).");
+            tvPairInfo.setText("Wi-Fi 동기화에는 VIN 17자리가 필요합니다 (I/O/Q 제외).\nVIN 없이 연동하려면 위의 'QR 코드 스캔'을 사용하세요.");
             return;
         }
         Prefs.put(this, Prefs.VIN, vin);
@@ -650,7 +684,7 @@ public class MainActivity extends Activity {
         String vin = currentVin();
         if (!Protocol.isValidVin(vin)) {
             tvPairInfo.setTextColor(RED);
-            tvPairInfo.setText("VIN 17자리를 정확히 입력하세요 (I/O/Q 제외).");
+            tvPairInfo.setText("IP 동기화에는 VIN 17자리가 필요합니다 (I/O/Q 제외).\nVIN 없이 연동하려면 위의 'QR 코드 스캔'을 사용하세요.");
             return;
         }
         String ip = etIp.getText().toString().trim();
@@ -742,15 +776,16 @@ public class MainActivity extends Activity {
             }
             boolean zp = "zp".equals(Prefs.str(this, Prefs.PAIR_MODE, ""));
             boolean vinSaved = Prefs.bool(this, Prefs.PAIR_VIN_SAVED, false);
+            String vin = Prefs.str(this, Prefs.VIN, "");
             StringBuilder sb = new StringBuilder();
             sb.append("등록됨 · ").append(zp ? "ZP car " : "devId ").append(shortKey(dev))
                     .append(" · 키 지문 ").append(Protocol.keyFingerprint(key))
                     .append("\n등록 시각: ").append(when.isEmpty() ? "-" : when)
-                    .append(" · VIN ").append(shortKey(Prefs.str(this, Prefs.VIN, "")));
+                    .append(" · VIN ").append(vin.isEmpty() ? "미입력(QR 연동)" : shortKey(vin));
             if (zp) {
-                sb.append("\n모드: ZP(릴레이 서버 등록형)").append(vinSaved
-                        ? " · 릴레이에 VIN 저장됨 ✓"
-                        : " · ⚠ 릴레이에 VIN이 저장되지 않아 공용 비콘 UUID를 쓸 수 있음");
+                sb.append("\n모드: ZP(릴레이 서버 등록형)");
+                if (vinSaved) sb.append(" · 릴레이에 VIN 저장됨 ✓");
+                else if (!vin.isEmpty()) sb.append(" · 릴레이 저장 VIN 기준으로 비콘 동작");
             }
             tvPairInfo.setTextColor(GREEN);
             tvPairInfo.setText(sb.toString());
@@ -883,12 +918,8 @@ public class MainActivity extends Activity {
     }
 
     private void sendCommand(String cmd) {
-        if (!Protocol.isValidVin(Prefs.str(this, Prefs.VIN, ""))) {
-            Toast.makeText(this, "먼저 VIN과 릴레이를 등록하세요", Toast.LENGTH_SHORT).show();
-            return;
-        }
         if (!Prefs.isPaired(this)) {
-            Toast.makeText(this, "먼저 릴레이와 동기화하세요", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "먼저 릴레이와 연동하세요 (QR 코드 스캔)", Toast.LENGTH_SHORT).show();
             return;
         }
         if (!hasAllPermissions()) {

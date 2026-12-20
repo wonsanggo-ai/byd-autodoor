@@ -10,8 +10,8 @@ android {
         applicationId = "com.wonsa.bydautodoor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.2"
+        versionCode = 6
+        versionName = "1.3.3"
     }
 
     buildTypes {
@@ -27,4 +27,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation("com.google.zxing:core:3.5.3")
 }
