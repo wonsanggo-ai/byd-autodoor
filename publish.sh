@@ -111,5 +111,5 @@ gh release create "$TAG" "$NAME" update.json \
 
 echo "== Done =="
 echo "Release : https://github.com/$REPO/releases/tag/$TAG"
-echo "Manifest: https://github.com/$REPO/releases/latest/download/update.json"
+echo "Manifest: https://raw.githubusercontent.com/$REPO/main/update.json"
 echo "APK     : $NAME  (sha256 $SHA)"
