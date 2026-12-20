@@ -222,10 +222,16 @@ public class BydLoginActivity extends Activity {
             BydCloudClient client = new BydCloudClient(getApplicationContext());
             BydCloudClient.LoginResult r = client.login(email, pass);
             if (!r.ok) {
+                String err = r.error == null ? "" : r.error;
+                String hint;
+                if (err.startsWith("3004")) hint = "BYD 계정이 잠겼어요. BYD 앱에서 잠금을 풀고 다시 시도하세요.";
+                else if (err.startsWith("3002") || err.startsWith("3001")) hint = "아이디 또는 비밀번호가 일치하지 않아요.";
+                else if (err.startsWith("1001") || err.startsWith("500")) hint = "BYD 서버가 로그인 요청을 거부했어요(서비스 오류). 잠시 후 다시 시도하세요.";
+                else hint = "아이디·비밀번호와 BYD 앱 계정 상태를 확인하세요.";
                 runOnUiThread(() -> {
                     setBusy(false);
                     tvStatus.setTextColor(RED);
-                    tvStatus.setText("로그인 실패: " + r.error + "\n(아이디·비밀번호를 확인하세요. BYD 앱 계정 잠금(3004)일 수 있어요)");
+                    tvStatus.setText("로그인 실패: " + err + "\n" + hint);
                 });
                 return;
             }

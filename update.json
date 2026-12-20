@@ -1,9 +1,9 @@
 {
-  "versionCode": 9,
-  "versionName": "1.4.0",
-  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.4.0/BYD-AutoDoor-v1.4.0.apk",
-  "sha256": "06f1113ec5a9159e0d998c93832a663a71a0b9cdd0a7faf10b87fc9690297727",
-  "size": 874055,
-  "notes": "BYD 계정 로그인(VIN 자동 입력) + 릴리스 키 서명 빌드로 전환(디버그 서명 제거, 보안 경고 완화). 이 버전은 서명이 바뀌어 기존 앱 삭제 후 설치 필요",
-  "publishedAt": "2026-12-20T10:54:59Z"
+  "versionCode": 10,
+  "versionName": "1.4.1",
+  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.4.1/BYD-AutoDoor-v1.4.1.apk",
+  "sha256": "ac4ef79280661f448fce0585bc60dd4ba6dc2b165202a9b3156c639b489afaf0",
+  "size": 874452,
+  "notes": "BYD 로그인 1001(service exception) 시 앱 이름을 BYD(신방식)로 재시도하도록 수정 + 오류 안내 문구 개선",
+  "publishedAt": "2026-12-20T11:17:02Z"
 }
