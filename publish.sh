@@ -100,7 +100,7 @@ fi
 git tag -f "$TAG" >/dev/null
 
 if ! gh repo view "$REPO" >/dev/null 2>&1; then
-  gh repo create "$REPO" --public --description "BYD Sealion 7 proximity auto door lock/unlock phone app (with OTA updates)" --source . --remote origin >/dev/null
+  gh repo create "$REPO" --public --description "BYD Sealion 7 proximity auto door lock/unlock phone app (with OTA updates)" >/dev/null
 fi
 
 PUSH_URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
