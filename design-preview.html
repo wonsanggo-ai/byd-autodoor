@@ -3,216 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BYD AutoDoor — 앱 화면 미리보기</title>
+<title>BYD AutoDoor — 새 디자인 미리보기</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: #05080f; color: #E8EEF7; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif; }
-  .stage { min-height: 100vh; display: flex; justify-content: center; gap: 32px; padding: 28px 16px 60px; flex-wrap: wrap; align-items: flex-start; }
-  .phone { width: 412px; max-width: 100%; background: #0B111C; border-radius: 34px; border: 1px solid #1e2a40; box-shadow: 0 24px 80px rgba(0,0,0,.65), 0 0 0 8px #0d1420; overflow: hidden; }
-  .statusbar { height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12px; color: #93A4BD; background: #0B111C; }
-  .screen { padding: 16px 16px 30px; }
-  .title { font-size: 26px; font-weight: 800; letter-spacing: -.3px; }
-  .sub { font-size: 13px; color: #93A4BD; margin-top: 2px; margin-bottom: 14px; }
-  .section { font-size: 13px; color: #4C9AFF; font-weight: 700; margin: 6px 0 10px; }
-  .card { background: #141D2E; border: 1px solid #24324A; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .row + .row { margin-top: 4px; }
-  .green { color: #35D07F; } .amber { color: #FFB020; } .red { color: #FF5A5A; } .sub2 { color: #93A4BD; } .accent { color: #4C9AFF; }
-  .bold { font-weight: 700; }
-  .svc-title { font-size: 16px; font-weight: 700; color: #35D07F; }
-  .switch { position: relative; width: 46px; height: 26px; flex: none; }
-  .switch input { display: none; }
-  .track { position: absolute; inset: 0; background: #2b3a55; border-radius: 999px; transition: .15s; }
-  .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #cfd8e6; transition: .15s; }
-  .switch input:checked + .track { background: #2E7DFF; }
-  .switch input:checked + .track::after { left: 23px; background: #fff; }
-  .label { font-size: 15px; }
-  .small { font-size: 12px; color: #93A4BD; line-height: 1.45; }
-  .input { background: #0E1624; border: 1px solid #24324A; border-radius: 10px; padding: 11px 12px; font-size: 14px; color: #E8EEF7; margin: 6px 0; }
-  .input.ph { color: #5F7190; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; color: #fff; font-size: 14px; font-weight: 600; padding: 11px 14px; cursor: pointer; user-select: none; }
-  .btn.blue { background: #1F6FEB; } .btn.slate { background: #24324A; }
-  .btn.full { width: 100%; margin-top: 4px; }
-  .flex { display: flex; gap: 8px; align-items: center; }
-  .flex > .grow { flex: 1; min-width: 0; }
-  .hint { font-size: 12px; color: #93A4BD; padding: 6px 0; line-height: 1.45; }
-  .phase { font-size: 22px; font-weight: 800; color: #35D07F; }
-  .detail { font-size: 13px; color: #93A4BD; line-height: 1.65; margin-top: 6px; white-space: pre-line; }
-  .slider { margin-top: 10px; }
-  .slider .head { display: flex; justify-content: space-between; font-size: 14px; }
-  .slider .head .name { color: #93A4BD; }
-  .slider .head .val { font-weight: 700; }
-  .bar { height: 4px; background: #26344d; border-radius: 99px; margin-top: 12px; position: relative; }
-  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #4C9AFF; border-radius: 99px; }
-  .bar .knob { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #4C9AFF; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(76,154,255,.18); }
-  .logs { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 12px; color: #93A4BD; line-height: 1.6; white-space: pre-wrap; }
-  .pair-ok { color: #35D07F; font-size: 13px; line-height: 1.5; padding-top: 8px; }
-  .manual-ok { color: #35D07F; font-size: 13px; padding-top: 10px; }
-  .divider-note { font-size: 13px; color: #93A4BD; padding-top: 8px; }
-  .caption { color: #93A4BD; font-size: 13px; text-align: center; margin-bottom: 10px; }
-  .caption b { color: #E8EEF7; }
-  .phone-short .screen { padding-bottom: 22px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1b2740; border: 1px solid #2c3e5f; color: #E8EEF7; font-size: 13px; padding: 9px 16px; border-radius: 999px; opacity: .92; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;color:#EEF3FB}
+  body{background:radial-gradient(1200px 600px at 20% -10%,#12233d 0%,#070c15 55%,#05080f 100%);min-height:100vh}
+  .stage{display:flex;gap:36px;justify-content:center;align-items:flex-start;flex-wrap:wrap;padding:34px 16px 70px}
+  .phone{width:400px;max-width:100%;border-radius:40px;padding:10px;background:linear-gradient(160deg,#1a2740,#0b1220);box-shadow:0 40px 100px rgba(0,0,0,.65)}
+  .screen{border-radius:32px;overflow:hidden;background:linear-gradient(180deg,#070c15 0%,#0b1424 100%);padding:0 0 26px}
+  .status{display:flex;justify-content:space-between;padding:12px 22px 6px;font-size:12px;color:#6F8FBF}
+  .content{padding:6px 20px 0}
+  .kicker{font-size:11px;letter-spacing:.18em;font-weight:700;color:#6F8FBF}
+  .titlerow{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+  h1{margin:0;font-size:31px;letter-spacing:-.6px;font-weight:800;color:#EEF3FB}
+  .ver{font-size:12px;font-weight:700;color:#A9C4EA;background:#152640;border:1px solid #2B4266;padding:5px 12px;border-radius:999px}
+  .sub{font-size:13px;color:#8FA4C0;margin:4px 0 18px}
+  .section{display:flex;align-items:center;gap:8px;margin:14px 0 10px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#A9C4EA}
+  .section i{display:block;width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,#6FB5FF,#2F7FF0)}
+  .card{position:relative;border-radius:22px;padding:18px;margin-bottom:14px;background:linear-gradient(135deg,#132036,#0F1929);border:1px solid #1F304B;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+  .stitle{font-size:17px;font-weight:700;letter-spacing:.01em}
+  .green{color:#35D07F}.sub2{color:#8FA4C0}.accent{color:#4C9AFF}.amber{color:#F5B23C}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sw{width:44px;height:25px;border-radius:99px;background:#2E7DF6;position:relative;flex:none}
+  .sw::after{content:"";position:absolute;right:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff}
+  .btn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;font-size:14px;font-weight:700;letter-spacing:.01em;margin-top:10px}
+  .btn.pri{color:#fff;background:linear-gradient(135deg,#3F8DFF,#1F6FEB);box-shadow:0 8px 20px rgba(31,111,235,.35)}
+  .btn.grn{color:#fff;background:linear-gradient(135deg,#2BBF7F,#178A54);box-shadow:0 8px 20px rgba(23,138,84,.35)}
+  .btn.sec{color:#DCE8FA;background:linear-gradient(135deg,#1E2F4C,#182641);border:1px solid #2C4266}
+  .hint{font-size:12px;line-height:1.55;color:#8FA4C0;margin-top:8px}
+  .log{margin-top:6px;border-radius:14px;padding:12px;background:#0A1322;border:1px solid #1B2C46;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.7;color:#8FA4C0;white-space:pre-wrap}
+  .pair{display:flex;gap:10px}
+  .pair .btn{flex:1}
+  .phase{font-size:24px;font-weight:800;letter-spacing:-.2px}
+  .label{font-size:13px;color:#8FA4C0;margin-top:14px}
+  .input{height:48px;border-radius:14px;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#EEF3FB;background:linear-gradient(135deg,#0C1627,#0A1322);border:1px solid #22344F;margin-top:7px}
+  .input.ph{color:#5E7393}
+  .input.focus{border-color:#4C9AFF;box-shadow:0 0 0 3px rgba(76,154,255,.15);background:linear-gradient(135deg,#0F1D34,#0B1729)}
+  .carwrap{display:flex;justify-content:center;padding:6px 0 2px}
+  .caption{text-align:center;color:#8FA4C0;font-size:13px;padding:22px 16px 0;width:100%}
+  .caption b{color:#EEF3FB}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#0F2A3E;color:#7DE0B4;border:1px solid #1E4B5C}
+  .dot{width:7px;height:7px;border-radius:50%;background:#35D07F;box-shadow:0 0 8px #35D07F}
+  .veh{display:flex;justify-content:space-between;align-items:center;border-radius:14px;padding:14px;margin-top:10px;background:linear-gradient(135deg,#0E1B2F,#0B1526);border:1px solid #22344F}
+  .veh .v{font-size:14px;font-weight:700}
+  .veh .n{font-size:12px;color:#8FA4C0;margin-top:3px}
+  .go{color:#A9C4EA;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
-<div class="caption" style="padding-top:18px"><b>BYD AutoDoor</b> — 실제 앱 화면 구성(정적 미리보기) · 스크롤해서 전체 화면을 볼 수 있습니다</div>
+<div class="caption"><b>BYD AutoDoor</b> — 새 디자인 미리보기 (딥 네이비 표면 · 일렉트릭 블루 포인트 · 그라디언트 카드/버튼)</div>
 <div class="stage">
 
-  <!-- ============ 왼쪽: 서비스 ON + 가까움 상태 ============ -->
-  <div class="phone">
-    <div class="statusbar"><span>17:30</span><span>LTE ▮▮▮ 84%</span></div>
-    <div class="screen">
-      <div class="title">BYD AutoDoor</div>
-      <div class="sub">씨라이언7 근접 자동 문열림 · 자동 잠금</div>
+  <!-- MAIN -->
+  <div class="phone"><div class="screen">
+    <div class="status"><span>09:41</span><span>LTE ▮▮▮ 84%</span></div>
+    <div class="content">
+      <div class="kicker">BYD SEALION 7</div>
+      <div class="titlerow"><h1>AutoDoor</h1><span class="ver">v1.4.2</span></div>
+      <div class="sub">근접 자동 문열림 · 자동 잠금</div>
 
-      <div class="section">서비스 상태</div>
+      <div class="section"><i></i>서비스 상태</div>
       <div class="card">
-        <div class="svc-title">● BLE 감시 실행 중 · 스캔 중 · 자동화 ON</div>
-        <div class="row" style="margin-top:10px">
-          <div class="label">BLE 감시 서비스 켜기</div>
-          <label class="switch"><input type="checkbox" checked><span class="track"></span></label>
-        </div>
+        <div class="row"><span class="stitle green">● BLE 감시 실행 중</span><span class="chip"><span class="dot"></span>자동화 ON</span></div>
+        <div class="row" style="margin-top:14px"><span style="font-size:15px">BLE 감시 서비스 켜기</span><span class="sw"></span></div>
       </div>
 
-      <div class="section">릴레이 연결 (1회 등록)</div>
+      <div class="section"><i></i>릴레이 연결 (1회 등록)</div>
       <div class="card">
-        <div class="small">차대번호(VIN) 17자리</div>
-        <div class="input">LGXCE4CB0S0123456</div>
-        <div class="btn blue full">릴레이와 동기화 (같은 Wi-Fi)</div>
-        <div class="hint">헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 합니다.</div>
-        <div class="flex" style="margin-top:4px">
-          <div class="input ph grow" style="margin:0">릴레이 IP (예: 192.168.0.23)</div>
-          <div class="btn slate">수동</div>
-        </div>
-        <div class="flex" style="margin-top:8px">
-          <div class="input ph grow" style="margin:0">linklock://pair?d=…&amp;k=…</div>
-          <div class="btn slate">코드 등록</div>
-        </div>
-        <div class="pair-ok">등록됨 · devId 9f3a2c1b8e… · 키 지문 7c1e9a02<br>등록 시각: 12-20 17:25 · VIN LGXCE4CB0…</div>
-      </div>
-
-      <div class="section">실시간 근접 상태</div>
-      <div class="card">
-        <div class="phase">가까움 (NEAR)</div>
-        <div class="detail">RSSI -64 dBm · 평활 -66 dBm · 0.4초 전
-비콘 문 상태: 잠김
-major 0x0203 · minor 0x800C
-릴레이 A4:C1:38:7F:20:9B · 비콘 e87bedd1…</div>
-      </div>
-
-      <div class="section">근접 자동화 설정</div>
-      <div class="card">
-        <div class="row"><div class="label">가까워지면 자동으로 문 열기(해제)</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">멀어지면 자동으로 문 잠금</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">이미 열려 있으면 해제 명령 생략</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">운전 중에는 자동 동작 안 함</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">차량 블루투스 연결 중엔 자동 잠금 안 함</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="small bold sub2" style="margin-top:12px">감도/시간 조정</div>
-
-        <div class="slider"><div class="head"><span class="name">근접 기준 세기 (이 값 이상이면 가까움)</span><span class="val">-67 dBm</span></div><div class="bar"><div class="fill" style="width:51%"></div><div class="knob" style="left:51%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">이탈 기준 세기 (이 값 미만이면 이탈 후보)</span><span class="val">-85 dBm</span></div><div class="bar"><div class="fill" style="width:60%"></div><div class="knob" style="left:60%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">근접 유지 시간 (가까움 판정 전 대기)</span><span class="val">1.50초</span></div><div class="bar"><div class="fill" style="width:22%"></div><div class="knob" style="left:22%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">이탈 판정 시간 (비콘이 끊긴 뒤 대기)</span><span class="val">8초</span></div><div class="bar"><div class="fill" style="width:19%"></div><div class="knob" style="left:19%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">자동 잠금 지연 (이탈 후 잠금까지)</span><span class="val">3초</span></div><div class="bar"><div class="fill" style="width:20%"></div><div class="knob" style="left:20%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">명령 최소 간격 (연속 명령 방지)</span><span class="val">10초</span></div><div class="bar"><div class="fill" style="width:9%"></div><div class="knob" style="left:9%"></div></div></div>
-      </div>
-
-      <div class="section">수동 제어</div>
-      <div class="card">
-        <div class="flex">
-          <div class="btn blue grow">문 열기 (해제)</div>
-          <div class="btn slate grow">문 잠금</div>
-        </div>
-        <div class="manual-ok">최근 명령: 해제 완료 (17:29:58)</div>
-      </div>
-
-      <div class="section">최근 로그</div>
-      <div class="card">
-        <div class="logs">17:30:04 근접 감지 (-66 dBm)
-17:29:58 수동 해제 완료
-17:29:58 수동 해제 명령 전송…
-17:29:57 릴레이 비콘 발견 (e87bedd1)
-17:29:55 BLE 감시 시작
-17:29:55 릴레이 명령 채널 발견: A4:C1:38:7F:20:9B</div>
-      </div>
-
-      <div class="section">권한 · 배터리</div>
-      <div class="card">
-        <div class="small" style="color:#93A4BD; font-size:13px">블루투스/근접 권한: 허용 ✓<br>알림 권한: 허용 ✓ · 배터리 최적화 예외 ✓</div>
-        <div class="flex" style="margin-top:8px">
-          <div class="btn slate grow">권한 요청</div>
-          <div class="btn slate grow">배터리 최적화 예외</div>
-        </div>
-      </div>
-
-      <div class="section">사용 방법</div>
-      <div class="card">
-        <div class="small" style="font-size:13px; line-height:1.65; color:#93A4BD">1) 헤드유닛에 링크락 릴레이(com.cseini.bydsniffer)가 설치·실행 중이어야 합니다.<br>
-2) 폰을 차 Wi-Fi/핫스팟에 연결하고 헤드유닛 릴레이 화면의 '폰과 동기화'를 누른 뒤, 위 '릴레이와 동기화'를 누르세요.<br>
-3) 'BLE 감시 서비스'를 켜면 인터넷 없이 근접 시 문 열림, 이탈 시 문 잠금이 동작합니다.<br>
-4) 휴대폰이 차 밖으로 충분히 멀어진 뒤 잠기며, 방금 잠근 뒤 15초 안에는 다시 열지 않습니다.<br>
-5) 차 문이 열려 있거나 차가 움직이는 중에는 해제 명령을 보내지 않습니다.<br>
-※ 문이 잠기지 않을 때: 로그의 '실패' 메시지를 확인하고, 릴레이 로그(차 화면)에서 씨라7 DOORLOCK 응답을 확인하세요.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============ 오른쪽: 서비스 OFF / 미등록 첫 화면 ============ -->
-  <div class="phone phone-short">
-    <div class="statusbar"><span>17:30</span><span>LTE ▮▮▮ 84%</span></div>
-    <div class="screen">
-      <div class="title">BYD AutoDoor</div>
-      <div class="sub">씨라이언7 근접 자동 문열림 · 자동 잠금</div>
-
-      <div class="section">서비스 상태</div>
-      <div class="card">
-        <div class="svc-title" style="color:#93A4BD">○ BLE 감시 중지</div>
-        <div class="row" style="margin-top:10px">
-          <div class="label">BLE 감시 서비스 켜기</div>
-          <label class="switch"><input type="checkbox"><span class="track"></span></label>
-        </div>
-      </div>
-
-      <div class="section">릴레이 연결 (1회 등록)</div>
-      <div class="card">
-        <div class="small">차대번호(VIN) 17자리</div>
+        <div class="btn grn" style="margin-top:0">QR 코드 스캔으로 연동 (헤드유닛 화면)</div>
+        <div class="hint">헤드유닛 릴레이 화면의 '폰과 동기화 (QR)'를 카메라로 비추면 바로 연동됩니다. VIN 입력이 필요 없어요.</div>
+        <div class="btn sec">BYD 계정 로그인으로 VIN 자동 가져오기</div>
+        <div class="label">차대번호(VIN) 17자리 — 선택</div>
         <div class="input ph">예: LGXCE4CB0S0123456</div>
-        <div class="btn blue full">릴레이와 동기화 (같은 Wi-Fi)</div>
-        <div class="hint">헤드유닛의 릴레이 화면에서 '폰과 동기화'를 누른 뒤 60초 안에 실행하세요. 폰이 차 Wi-Fi/핫스팟에 연결되어 있어야 합니다.</div>
-        <div class="pair-ok" style="color:#FFB020">미등록 — VIN 입력 후 '릴레이와 동기화'로 등록하세요.</div>
+        <div class="pair"><div class="btn sec">수동 IP</div><div class="btn sec">코드 등록</div></div>
       </div>
 
-      <div class="section">실시간 근접 상태</div>
+      <div class="section"><i></i>실시간 근접 상태</div>
       <div class="card">
-        <div class="phase" style="color:#93A4BD; font-size:22px">서비스 꺼짐</div>
-        <div class="detail">서비스를 켜면 실시간 근접 상태가 표시됩니다.</div>
+        <div class="phase green">가까움</div>
+        <div class="hint" style="margin-top:6px">RSSI -64 dBm(평활) · 잠김 · 0.4초 전 · 릴레이 신호 양호</div>
       </div>
 
-      <div class="section">근접 자동화 설정</div>
+      <div class="section"><i></i>수동 제어</div>
       <div class="card">
-        <div class="row"><div class="label">가까워지면 자동으로 문 열기(해제)</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">멀어지면 자동으로 문 잠금</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">이미 열려 있으면 해제 명령 생략</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">운전 중에는 자동 동작 안 함</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="row"><div class="label">차량 블루투스 연결 중엔 자동 잠금 안 함</div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-        <div class="small bold sub2" style="margin-top:12px">감도/시간 조정</div>
-        <div class="slider"><div class="head"><span class="name">근접 기준 세기 (이 값 이상이면 가까움)</span><span class="val">-67 dBm</span></div><div class="bar"><div class="fill" style="width:51%"></div><div class="knob" style="left:51%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">이탈 기준 세기 (이 값 미만이면 이탈 후보)</span><span class="val">-85 dBm</span></div><div class="bar"><div class="fill" style="width:60%"></div><div class="knob" style="left:60%"></div></div></div>
-        <div class="slider"><div class="head"><span class="name">근접 유지 시간 (가까움 판정 전 대기)</span><span class="val">1.50초</span></div><div class="bar"><div class="fill" style="width:22%"></div><div class="knob" style="left:22%"></div></div></div>
-      </div>
-
-      <div class="section">수동 제어</div>
-      <div class="card">
-        <div class="flex">
-          <div class="btn blue grow">문 열기 (해제)</div>
-          <div class="btn slate grow">문 잠금</div>
+        <div class="pair" style="margin-top:0">
+          <div class="btn pri" style="margin-top:0">문 열기 (해제)</div>
+          <div class="btn sec" style="margin-top:0">문 잠금</div>
         </div>
-        <div class="divider-note">최근 명령 없음</div>
+        <div class="hint">최근 명령: 해제 완료</div>
+      </div>
+
+      <div class="section"><i></i>최근 로그</div>
+      <div class="card" style="padding:12px">
+        <div class="log" style="margin-top:0;border:0;padding:2px 4px">09:40:52 자동 해제 실행
+09:40:51 근접 감지 (-64 dBm)
+09:40:20 보조 비콘 근접 보조 켜짐 (열림 기준 -67 → -75 dBm)
+09:39:58 자동 잠금 실행</div>
       </div>
     </div>
-  </div>
+  </div></div>
+
+  <!-- LOGIN -->
+  <div class="phone"><div class="screen">
+    <div class="status"><span>09:42</span><span>LTE ▮▮▮ 84%</span></div>
+    <div class="content">
+      <div class="kicker">BYD CLOUD</div>
+      <h1 style="margin-top:2px">BYD 계정 로그인</h1>
+      <div class="sub" style="margin-top:6px;line-height:1.55">BYD 클라우드 계정으로 로그인해 내 차량(VIN)을 자동으로 불러옵니다. 비밀번호는 저장하지 않아요.</div>
+
+      <div class="card">
+        <div class="label" style="margin-top:0">BYD 아이디 (이메일 또는 전화번호)</div>
+        <div class="input focus">name@example.com</div>
+        <div class="label">BYD 비밀번호</div>
+        <div class="input ph">••••••••••</div>
+        <div class="btn pri">로그인하고 내 차량 불러오기</div>
+        <div class="hint" style="color:#7DE0B4">로그인 성공 · 차량 1대를 불러왔어요</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:#4C9AFF">내 차량</div>
+        <div class="hint" style="margin-top:4px">차량을 누르면 메인 화면 VIN에 자동 입력됩니다.</div>
+        <div class="veh">
+          <div><div class="v">LGXCE4CB0S0123456</div><div class="n">SEALION 7</div></div>
+          <div class="go">선택 ›</div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
 </div>
-<div class="toast">실제 앱은 Android 프레임워크 위젯 기반 · 이 화면은 동일한 레이아웃/색상의 미리보기입니다</div>
 </body>
 </html>

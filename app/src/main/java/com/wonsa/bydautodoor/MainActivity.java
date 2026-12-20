@@ -38,16 +38,16 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final int BG = Color.parseColor("#0B111C");
-    private static final int CARD = Color.parseColor("#141D2E");
-    private static final int STROKE = Color.parseColor("#24324A");
-    private static final int INPUT = Color.parseColor("#0E1624");
-    private static final int TEXT = Color.parseColor("#E8EEF7");
-    private static final int SUB = Color.parseColor("#93A4BD");
-    private static final int ACCENT = Color.parseColor("#4C9AFF");
-    private static final int GREEN = Color.parseColor("#35D07F");
-    private static final int AMBER = Color.parseColor("#FFB020");
-    private static final int RED = Color.parseColor("#FF5A5A");
+    private static final int BG = Ui.BG_TOP;
+    private static final int CARD = Ui.CARD;
+    private static final int STROKE = Ui.STROKE;
+    private static final int INPUT = Ui.INPUT;
+    private static final int TEXT = Ui.TEXT;
+    private static final int SUB = Ui.SUB;
+    private static final int ACCENT = Ui.ACCENT;
+    private static final int GREEN = Ui.GREEN;
+    private static final int AMBER = Ui.AMBER;
+    private static final int RED = Ui.RED;
 
     private interface Fmt {
         String f(int v);
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
     // ===================== UI building =====================
 
     private int dp(float v) {
-        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+        return Ui.dp(this, v);
     }
 
     private TextView tv(String s, float sp, int color, boolean bold) {
@@ -119,46 +119,30 @@ public class MainActivity extends Activity {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(Ui.font(bold));
         return t;
     }
 
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(16);
+        int p = dp(18);
         c.setPadding(p, p, p, p);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(CARD);
-        g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), STROKE);
-        c.setBackground(g);
+        Ui.card(this, c);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(12));
+        lp.setMargins(0, 0, 0, dp(14));
         c.setLayoutParams(lp);
         return c;
     }
 
-    private TextView sectionTitle(String s) {
-        TextView t = tv(s, 13, ACCENT, true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(4), 0, dp(10));
-        t.setLayoutParams(lp);
-        return t;
+    private View sectionTitle(String s) {
+        return Ui.section(this, s);
     }
 
     private Button button(String text, int bg, Runnable onClick) {
         Button b = new Button(this);
         b.setText(text);
-        b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setTextColor(Color.WHITE);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(bg);
-        g.setCornerRadius(dp(10));
-        b.setBackground(g);
-        b.setPadding(dp(14), dp(8), dp(14), dp(8));
-        b.setMinHeight(dp(44));
+        Ui.styleButton(this, b, bg);
         b.setOnClickListener(v -> onClick.run());
         return b;
     }
@@ -166,19 +150,11 @@ public class MainActivity extends Activity {
     private EditText edit(String hint, int inputType) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setHintTextColor(Color.parseColor("#5F7190"));
-        e.setTextColor(TEXT);
-        e.setTextSize(14);
         e.setInputType(inputType);
         e.setSingleLine(true);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(INPUT);
-        g.setCornerRadius(dp(10));
-        g.setStroke(dp(1), STROKE);
-        e.setBackground(g);
-        e.setPadding(dp(12), dp(10), dp(12), dp(10));
+        Ui.edit(this, e);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(6), 0, dp(6));
+        lp.setMargins(0, dp(7), 0, dp(7));
         e.setLayoutParams(lp);
         return e;
     }
@@ -187,10 +163,11 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(7), 0, dp(7));
+        row.setPadding(0, dp(10), 0, dp(10));
         TextView t = tv(label, 15, TEXT, false);
         t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Switch sw = new Switch(this);
+        Ui.switchStyle(this, sw);
         sw.setChecked(Prefs.bool(this, key, def));
         sw.setOnCheckedChangeListener((b, checked) -> {
             if (rebuilding) return;
@@ -206,22 +183,25 @@ public class MainActivity extends Activity {
     private SeekBar slider(LinearLayout parent, String label, String key, int min, int max, int step, int def, Fmt fmt) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(8), 0, 0);
+        box.setPadding(0, dp(12), 0, 0);
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        TextView l = tv(label, 14, SUB, false);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView l = tv(label, 13, SUB, false);
         l.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int stored = Prefs.integer(this, key, def);
         if (stored < min) stored = min;
         if (stored > max) stored = max;
         final int cur = stored;
-        TextView v = tv(fmt.f(cur), 14, TEXT, true);
+        TextView v = tv(fmt.f(cur), 13, ACCENT, true);
         head.addView(l);
         head.addView(v);
         box.addView(head);
 
         SeekBar sb = new SeekBar(this);
+        Ui.seekStyle(this, sb);
+        sb.setPadding(0, dp(6), 0, 0);
         final int steps = (max - min) / step;
         sb.setMax(steps);
         sb.setProgress((cur - min) / step);
@@ -249,31 +229,38 @@ public class MainActivity extends Activity {
 
     private View buildRoot() {
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+        Ui.rootBackground(scroll);
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        root.setPadding(pad, pad, pad, dp(32));
+        int pad = dp(18);
+        root.setPadding(pad, dp(14), pad, dp(40));
         scroll.addView(root);
 
         // Header
-        TextView title = tv("BYD AutoDoor", 26, TEXT, true);
-        root.addView(title);
-        TextView sub = tv("씨라이언7 근접 자동 문열림 · 자동 잠금", 13, SUB, false);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.setMargins(0, dp(2), 0, dp(14));
-        sub.setLayoutParams(subLp);
+        TextView kicker = tv("BYD SEALION 7", 11, Color.parseColor("#6F8FBF"), true);
+        kicker.setLetterSpacing(0.18f);
+        root.addView(kicker);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = tv("AutoDoor", 30, TEXT, true);
+        title.setLetterSpacing(-0.02f);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(title);
+        TextView verChip = tv("v" + UpdateManager.currentVersionName(this), 12, Color.parseColor("#A9C4EA"), true);
+        verChip.setBackground(Ui.round(this, Color.parseColor("#152640"), 999, Color.parseColor("#2B4266"), 1));
+        verChip.setPadding(dp(12), dp(5), dp(12), dp(5));
+        titleRow.addView(verChip);
+        root.addView(titleRow);
+        TextView sub = tv("근접 자동 문열림 · 자동 잠금", 13, SUB, false);
+        sub.setPadding(0, dp(2), 0, dp(16));
         root.addView(sub);
 
         // Update banner (hidden unless a newer release exists)
         cUpdate = card();
-        GradientDrawable ug = new GradientDrawable();
-        ug.setColor(Color.parseColor("#12294A"));
-        ug.setCornerRadius(dp(16));
-        ug.setStroke(dp(1), ACCENT);
-        cUpdate.setBackground(ug);
+        cUpdate.setBackground(Ui.grad(this, Color.parseColor("#1A3664"), Color.parseColor("#12264A"), 20, Color.parseColor("#4C9AFF"), 1.2f));
         cUpdate.setVisibility(View.GONE);
         tvUpdateTitle = tv("새 버전", 16, TEXT, true);
         cUpdate.addView(tvUpdateTitle);
@@ -298,13 +285,15 @@ public class MainActivity extends Activity {
 
         root.addView(sectionTitle("서비스 상태"));
         LinearLayout cStatus = card();
-        tvService = tv("○ BLE 감시 중지", 16, SUB, true);
+        tvService = tv("○ BLE 감시 중지", 17, SUB, true);
+        tvService.setLetterSpacing(0.01f);
         cStatus.addView(tvService);
         swService = new Switch(this);
+        Ui.switchStyle(this, swService);
         LinearLayout svcRow = new LinearLayout(this);
         svcRow.setOrientation(LinearLayout.HORIZONTAL);
         svcRow.setGravity(Gravity.CENTER_VERTICAL);
-        svcRow.setPadding(0, dp(10), 0, 0);
+        svcRow.setPadding(0, dp(12), 0, 0);
         TextView svcLabel = tv("BLE 감시 서비스 켜기", 15, TEXT, false);
         svcLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         swService.setChecked(Prefs.serviceOn(this));
@@ -478,9 +467,12 @@ public class MainActivity extends Activity {
         // Logs
         root.addView(sectionTitle("최근 로그"));
         LinearLayout cLog = card();
-        tvLogs = tv("로그 없음", 12, SUB, false);
+        tvLogs = tv("로그 없음", 11.5f, SUB, false);
         tvLogs.setTypeface(Typeface.MONOSPACE);
         tvLogs.setTextIsSelectable(true);
+        tvLogs.setLineSpacing(dp(3), 1f);
+        tvLogs.setPadding(dp(12), dp(12), dp(12), dp(12));
+        tvLogs.setBackground(Ui.inset(this));
         cLog.addView(tvLogs);
         root.addView(cLog);
 
@@ -519,12 +511,14 @@ public class MainActivity extends Activity {
         // Guide
         root.addView(sectionTitle("사용 방법"));
         LinearLayout cGuide = card();
-        cGuide.addView(tv("1) 헤드유닛에 링크락 릴레이(com.cseini.bydsniffer)가 설치·실행 중이어야 합니다.\n"
-                + "2) 폰을 차 Wi-Fi/핫스팟에 연결하고 헤드유닛 릴레이 화면의 '폰과 동기화'를 누른 뒤, 위 '릴레이와 동기화'를 누르세요.\n"
+        TextView guide = tv("1) 헤드유닛에 링크락 릴레이(com.cseini.bydsniffer)가 설치·실행 중이어야 합니다.\n"
+                + "2) 헤드유닛의 '폰과 동기화' QR을 위 'QR 코드 스캔으로 연동'으로 비추면 연결됩니다.\n"
                 + "3) 'BLE 감시 서비스'를 켜면 인터넷 없이 근접 시 문 열림, 이탈 시 문 잠금이 동작합니다.\n"
                 + "4) 휴대폰이 차 밖으로 충분히 멀어진 뒤 잠기며, 방금 잠근 뒤 15초 안에는 다시 열지 않습니다.\n"
                 + "5) 차 문이 열려 있거나 차가 움직이는 중에는 해제 명령을 보내지 않습니다.\n"
-                + "※ 문이 잠기지 않을 때: 로그의 '실패' 메시지를 확인하고, 릴레이 로그(차 화면)에서 씨라7 DOORLOCK 응답을 확인하세요.", 13, SUB, false));
+                + "※ 문이 잠기지 않을 때: 로그의 '실패' 메시지를 확인하고, 릴레이 로그(차 화면)에서 씨라7 DOORLOCK 응답을 확인하세요.", 13, SUB, false);
+        guide.setLineSpacing(dp(4), 1f);
+        cGuide.addView(guide);
         root.addView(cGuide);
 
         return scroll;

@@ -1,9 +1,9 @@
 {
-  "versionCode": 10,
-  "versionName": "1.4.1",
-  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.4.1/BYD-AutoDoor-v1.4.1.apk",
-  "sha256": "ac4ef79280661f448fce0585bc60dd4ba6dc2b165202a9b3156c639b489afaf0",
-  "size": 874452,
-  "notes": "BYD 로그인 1001(service exception) 시 앱 이름을 BYD(신방식)로 재시도하도록 수정 + 오류 안내 문구 개선",
-  "publishedAt": "2026-12-20T11:17:02Z"
+  "versionCode": 11,
+  "versionName": "1.4.2",
+  "apkUrl": "https://github.com/wonsanggo-ai/byd-autodoor/releases/download/v1.4.2/BYD-AutoDoor-v1.4.2.apk",
+  "sha256": "75978396268897e21c39b8c6ed3d9407a13dcfd6d49b754f9c0f2312717f979d",
+  "size": 877777,
+  "notes": "UI 전면 리뉴얼: 딥 네이비 테마·그라디언트 카드/버튼·새 헤더/버전 칩·스타일 스위치/슬라이더/입력창·차량 다이어그램/마커 개선",
+  "publishedAt": "2026-12-20T11:42:12Z"
 }

@@ -3,9 +3,11 @@ package com.wonsa.bydautodoor;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -23,15 +25,15 @@ public class CarDiagramView extends View {
         void onSlotPicked(String slotCode);
     }
 
-    private static final int C_BODY = Color.parseColor("#1B2740");
-    private static final int C_STROKE = Color.parseColor("#3B5175");
-    private static final int C_GLASS = Color.parseColor("#0E1624");
-    private static final int C_TEXT = Color.parseColor("#E8EEF7");
-    private static final int C_SUB = Color.parseColor("#93A4BD");
+    private static final int C_BODY = Color.parseColor("#1A2C49");
+    private static final int C_STROKE = Color.parseColor("#3B5A88");
+    private static final int C_GLASS = Color.parseColor("#0A1322");
+    private static final int C_TEXT = Color.parseColor("#EEF3FB");
+    private static final int C_SUB = Color.parseColor("#8FA4C0");
     private static final int C_ACCENT = Color.parseColor("#4C9AFF");
     private static final int C_GREEN = Color.parseColor("#35D07F");
-    private static final int C_GREY = Color.parseColor("#39465E");
-    private static final int C_AMBER = Color.parseColor("#FFB020");
+    private static final int C_GREY = Color.parseColor("#2E3F5A");
+    private static final int C_AMBER = Color.parseColor("#F5B23C");
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -132,35 +134,56 @@ public class CarDiagramView extends View {
         float ch = bottom - top;
 
         // orientation labels
-        tp.setTypeface(Typeface.DEFAULT_BOLD);
-        tp.setTextSize(dp(11));
-        tp.setColor(C_SUB);
-        canvas.drawText("앞", cx, dp(16), tp);
-        canvas.drawText("뒤", cx, h - dp(6), tp);
+        tp.setTypeface(Ui.font(true));
+        tp.setLetterSpacing(0.12f);
+        tp.setTextSize(dp(10));
+        tp.setColor(Color.parseColor("#6F8FBF"));
+        canvas.drawText("앞", cx, dp(15), tp);
+        canvas.drawText("뒤", cx, h - dp(4), tp);
+        tp.setLetterSpacing(0f);
+
+        // soft floor shadow under the car
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.RadialGradient(cx, (top + bottom) / 2f, Math.max(cw, ch) * 0.72f,
+                new int[]{0x33103260, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawOval(new RectF(left - cw * 0.38f, top - dp(6), right + cw * 0.38f, bottom + dp(6)), p);
+        p.setShader(null);
 
         // wheels
-        p.setColor(Color.parseColor("#0A0F19"));
-        float ww = dp(10), wh = ch * 0.18f;
-        canvas.drawRoundRect(new RectF(left - ww * 0.5f, top + ch * 0.16f, left + ww * 0.5f, top + ch * 0.16f + wh), dp(4), dp(4), p);
-        canvas.drawRoundRect(new RectF(right - ww * 0.5f, top + ch * 0.16f, right + ww * 0.5f, top + ch * 0.16f + wh), dp(4), dp(4), p);
-        canvas.drawRoundRect(new RectF(left - ww * 0.5f, bottom - ch * 0.16f - wh, left + ww * 0.5f, bottom - ch * 0.16f), dp(4), dp(4), p);
-        canvas.drawRoundRect(new RectF(right - ww * 0.5f, bottom - ch * 0.16f - wh, right + ww * 0.5f, bottom - ch * 0.16f), dp(4), dp(4), p);
+        p.setColor(Color.parseColor("#070C15"));
+        float ww = dp(11), wh = ch * 0.18f;
+        canvas.drawRoundRect(new RectF(left - ww * 0.5f, top + ch * 0.16f, left + ww * 0.5f, top + ch * 0.16f + wh), dp(5), dp(5), p);
+        canvas.drawRoundRect(new RectF(right - ww * 0.5f, top + ch * 0.16f, right + ww * 0.5f, top + ch * 0.16f + wh), dp(5), dp(5), p);
+        canvas.drawRoundRect(new RectF(left - ww * 0.5f, bottom - ch * 0.16f - wh, left + ww * 0.5f, bottom - ch * 0.16f), dp(5), dp(5), p);
+        canvas.drawRoundRect(new RectF(right - ww * 0.5f, bottom - ch * 0.16f - wh, right + ww * 0.5f, bottom - ch * 0.16f), dp(5), dp(5), p);
 
-        // body
-        p.setColor(C_BODY);
+        // body (satin gradient)
         p.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(new RectF(left, top, right, bottom), dp(24), dp(24), p);
+        p.setShader(new LinearGradient(left, top, right, bottom,
+                new int[]{Color.parseColor("#223A60"), Color.parseColor("#162643"), Color.parseColor("#101C31")},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(new RectF(left, top, right, bottom), dp(26), dp(26), p);
+        p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(dp(1.5f));
+        p.setStrokeWidth(dp(1.4f));
         p.setColor(C_STROKE);
-        canvas.drawRoundRect(new RectF(left, top, right, bottom), dp(24), dp(24), p);
+        canvas.drawRoundRect(new RectF(left, top, right, bottom), dp(26), dp(26), p);
+        // inner contour highlight
+        p.setStrokeWidth(dp(1));
+        p.setColor(0x33FFFFFF);
+        canvas.drawRoundRect(new RectF(left + dp(4), top + dp(4), right - dp(4), bottom - dp(4)), dp(22), dp(22), p);
+        // headlight hints
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.parseColor("#5B82C4"));
+        canvas.drawRoundRect(new RectF(left + cw * 0.10f, top + dp(3), left + cw * 0.30f, top + dp(6.5f)), dp(2), dp(2), p);
+        canvas.drawRoundRect(new RectF(right - cw * 0.30f, top + dp(3), right - cw * 0.10f, top + dp(6.5f)), dp(2), dp(2), p);
 
         // windshield
         p.setStyle(Paint.Style.FILL);
         p.setColor(C_GLASS);
         path.reset();
-        path.moveTo(left + cw * 0.14f, top + ch * 0.18f);
-        path.lineTo(right - cw * 0.14f, top + ch * 0.18f);
+        path.moveTo(left + cw * 0.13f, top + ch * 0.18f);
+        path.lineTo(right - cw * 0.13f, top + ch * 0.18f);
         path.lineTo(right - cw * 0.22f, top + ch * 0.30f);
         path.lineTo(left + cw * 0.22f, top + ch * 0.30f);
         path.close();
@@ -169,13 +192,19 @@ public class CarDiagramView extends View {
         path.reset();
         path.moveTo(left + cw * 0.20f, top + ch * 0.70f);
         path.lineTo(right - cw * 0.20f, top + ch * 0.70f);
-        path.lineTo(right - cw * 0.15f, top + ch * 0.80f);
-        path.lineTo(left + cw * 0.15f, top + ch * 0.80f);
+        path.lineTo(right - cw * 0.14f, top + ch * 0.80f);
+        path.lineTo(left + cw * 0.14f, top + ch * 0.80f);
         path.close();
         canvas.drawPath(path, p);
-        // roof line
-        p.setColor(Color.parseColor("#22304A"));
-        canvas.drawRoundRect(new RectF(left + cw * 0.20f, top + ch * 0.34f, right - cw * 0.20f, top + ch * 0.66f), dp(8), dp(8), p);
+        // roof
+        p.setShader(new LinearGradient(left, top + ch * 0.34f, right, top + ch * 0.66f,
+                new int[]{Color.parseColor("#223A61"), Color.parseColor("#172846")}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(new RectF(left + cw * 0.20f, top + ch * 0.34f, right - cw * 0.20f, top + ch * 0.66f), dp(10), dp(10), p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1));
+        p.setColor(0x22FFFFFF);
+        canvas.drawRoundRect(new RectF(left + cw * 0.20f, top + ch * 0.34f, right - cw * 0.20f, top + ch * 0.66f), dp(10), dp(10), p);
 
         if (pickMode) {
             drawPickSlots(canvas, w, h);
@@ -232,20 +261,34 @@ public class CarDiagramView extends View {
             float[] pt = slotPoint(code, w, h);
             boolean sel = code.equals(pickSlot);
             float rad = dp("TRUNK".equals(code) ? 19 : 21);
+            if (sel) {
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new android.graphics.RadialGradient(pt[0], pt[1], rad * 1.7f,
+                        new int[]{0x664C9AFF, 0x00000000}, new float[]{0.45f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawCircle(pt[0], pt[1], rad * 1.7f, p);
+                p.setShader(null);
+            }
             p.setStyle(Paint.Style.FILL);
-            p.setColor(sel ? C_ACCENT : Color.parseColor("#28364F"));
-            canvas.drawCircle(pt[0], pt[1], rad, p);
+            if (sel) {
+                p.setShader(new LinearGradient(pt[0], pt[1] - rad, pt[0], pt[1] + rad,
+                        new int[]{Color.parseColor("#5AA8FF"), Color.parseColor("#2470E8")}, null, Shader.TileMode.CLAMP));
+                canvas.drawCircle(pt[0], pt[1], rad, p);
+                p.setShader(null);
+            } else {
+                p.setColor(Color.parseColor("#1B2B46"));
+                canvas.drawCircle(pt[0], pt[1], rad, p);
+            }
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(sel ? dp(2.5f) : dp(1.2f));
-            p.setColor(sel ? Color.WHITE : C_STROKE);
+            p.setStrokeWidth(sel ? dp(2.2f) : dp(1.2f));
+            p.setColor(sel ? Color.WHITE : Color.parseColor("#35507A"));
             canvas.drawCircle(pt[0], pt[1], rad, p);
-            tp.setColor(sel ? Color.WHITE : C_SUB);
+            tp.setColor(sel ? Color.WHITE : C_TEXT);
             canvas.drawText(label, pt[0], pt[1] - dp(2), tp);
-            tp.setTypeface(Typeface.DEFAULT);
+            tp.setTypeface(Ui.font(false));
             tp.setTextSize(dp(9));
-            tp.setColor(sel ? Color.WHITE : C_SUB);
+            tp.setColor(sel ? Color.parseColor("#DCEBFF") : C_SUB);
             canvas.drawText(code, pt[0], pt[1] + dp(10), tp);
-            tp.setTypeface(Typeface.DEFAULT_BOLD);
+            tp.setTypeface(Ui.font(true));
             tp.setTextSize(dp(11));
         }
         tp.setTypeface(Typeface.DEFAULT);
@@ -259,35 +302,56 @@ public class CarDiagramView extends View {
         int[] sig = signals.get(b.key);
         boolean live = sig != null && sig.length >= 2 && sig[1] <= 5000;
         int rssi = sig != null && sig.length >= 1 ? sig[0] : -127;
-        int fill;
-        if (!live) fill = C_GREY;
-        else if (rssi >= -65) fill = Color.parseColor("#1E8E5A");
-        else fill = Color.parseColor("#1F5FBF");
+        int ring;
+        int top;
+        int bottom;
+        if (!live) {
+            ring = Color.parseColor("#3B5175");
+            top = Color.parseColor("#34486A");
+            bottom = Color.parseColor("#243450");
+        } else if (rssi >= -65) {
+            ring = Color.parseColor("#A9F0CE");
+            top = Color.parseColor("#33B77A");
+            bottom = Color.parseColor("#177A4E");
+        } else {
+            ring = Color.parseColor("#9CC8FF");
+            top = Color.parseColor("#3D8AF5");
+            bottom = Color.parseColor("#1C5FC4");
+        }
 
         // slot label above
-        tp.setTypeface(Typeface.DEFAULT);
+        tp.setTypeface(Ui.font(false));
         tp.setTextSize(dp(9));
         tp.setColor(C_SUB);
-        canvas.drawText(AuxBeacon.slotLabel(slot), x, y - dp(27), tp);
+        canvas.drawText(AuxBeacon.slotLabel(slot), x, y - dp(28), tp);
 
+        // soft glow behind live markers
+        if (live) {
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new android.graphics.RadialGradient(x, y, dp(31), new int[]{Ui.alpha(ring, 0.30f), 0x00000000}, new float[]{0.5f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawCircle(x, y, dp(31), p);
+            p.setShader(null);
+        }
         p.setStyle(Paint.Style.FILL);
-        p.setColor(fill);
+        p.setShader(new LinearGradient(x, y - dp(21), x, y + dp(21), new int[]{top, bottom}, null, Shader.TileMode.CLAMP));
         canvas.drawCircle(x, y, dp(21), p);
+        p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(dp(1.5f));
-        p.setColor(live ? Color.parseColor("#9BE8C2") : C_STROKE);
+        p.setStrokeWidth(dp(1.6f));
+        p.setColor(ring);
         canvas.drawCircle(x, y, dp(21), p);
 
-        tp.setTypeface(Typeface.DEFAULT_BOLD);
+        tp.setTypeface(Ui.font(true));
         tp.setTextSize(dp(10));
         tp.setColor(Color.WHITE);
         String nm = b.displayName();
         if (nm.length() > 5) nm = nm.substring(0, 5) + "…";
         canvas.drawText(nm, x, y - dp(1), tp);
-        tp.setTypeface(Typeface.DEFAULT);
-        tp.setTextSize(dp(10));
-        tp.setColor(live ? Color.WHITE : C_SUB);
+        tp.setTypeface(Ui.font(false));
+        tp.setTextSize(dp(9.5f));
+        tp.setColor(live ? Color.parseColor("#EAF4FF") : C_SUB);
         canvas.drawText(live ? String.format(Locale.ROOT, "%d dBm", rssi) : "신호 없음", x, y + dp(12), tp);
+        tp.setTextSize(dp(10));
     }
 
     @Override
