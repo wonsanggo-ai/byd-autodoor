@@ -57,15 +57,42 @@ TAG="v$NEW_NAME"
 NAME="BYD-AutoDoor-v$NEW_NAME.apk"
 echo "== Publishing BYD AutoDoor $TAG (versionCode $NEW_CODE) =="
 
-echo "== Building debug APK (기존 앱과 같은 서명 키로 덮어설치 가능) =="
-cmd //c "gradlew.bat --no-daemon assembleDebug" > build-publish.log 2>&1 || {
+if [[ ! -f keystore.properties || ! -f keystore/byd-autodoor-release.jks ]]; then
+  echo "ERROR: 릴리스 서명 키가 없습니다 (keystore.properties / keystore/byd-autodoor-release.jks)." >&2
+  echo "       공개 저장소를 새로 클론한 경우라면 서명 키를 복구한 뒤 다시 실행하세요. 서명 키가 바뀌면 기존 앱 위에 덮어설치할 수 없습니다." >&2
+  exit 1
+fi
+
+echo "== Building signed release APK (릴리스 키 서명, debuggable 아님) =="
+cmd //c "gradlew.bat --no-daemon assembleRelease" > build-publish.log 2>&1 || {
   echo "BUILD FAILED — build-publish.log:" >&2
   grep -E "error:|FAILED|e: " build-publish.log | head -30 >&2 || tail -30 build-publish.log >&2
   exit 1
 }
-APK="app/build/outputs/apk/debug/app-debug.apk"
+APK="app/build/outputs/apk/release/app-release.apk"
 [[ -f "$APK" ]] || { echo "APK not found: $APK" >&2; exit 1; }
 cp "$APK" "$NAME"
+
+# 서명/보안 속성 검증
+BUILD_TOOLS="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}/build-tools/34.0.0"
+if [[ -x "$BUILD_TOOLS/apksigner.bat" || -f "$BUILD_TOOLS/apksigner.bat" ]]; then
+  "$BUILD_TOOLS/apksigner.bat" verify "$NAME" || { echo "ERROR: APK 서명 검증 실패" >&2; exit 1; }
+  CERT_DN="$("$BUILD_TOOLS/apksigner.bat" verify --print-certs "$NAME" 2>/dev/null | grep -m1 "Signer #1 certificate DN" || true)"
+  echo "Signed: $CERT_DN"
+  if ! "$BUILD_TOOLS/apksigner.bat" verify --print-certs "$NAME" 2>/dev/null | grep -q "CN=Android Debug"; then
+    echo "Signing: release key (not Android Debug) OK"
+  else
+    echo "ERROR: APK가 Android Debug 키로 서명되었습니다 — 릴리스 키 설정을 확인하세요." >&2
+    exit 1
+  fi
+  if [[ -f "$BUILD_TOOLS/aapt2.exe" ]]; then
+    if "$BUILD_TOOLS/aapt2.exe" dump badging "$NAME" 2>/dev/null | grep -q "application-debuggable"; then
+      echo "ERROR: APK에 application-debuggable 플래그가 있습니다." >&2
+      exit 1
+    fi
+    echo "Security: debuggable flag absent OK"
+  fi
+fi
 
 SHA=$(sha256sum "$NAME" | awk '{print $1}')
 SIZE=$(stat -c %s "$NAME")

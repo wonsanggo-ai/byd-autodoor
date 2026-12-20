@@ -10,3 +10,8 @@ build-notes.tmp
 
 # third-party BYD crypto tables (not redistributed; see original relay repo policy)
 app/src/main/assets/bangcle_tables.bin
+
+# release signing (keep private)
+keystore/
+keystore.properties
+*.jks
