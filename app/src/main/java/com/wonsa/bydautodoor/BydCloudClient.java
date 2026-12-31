@@ -28,8 +28,6 @@ import javax.crypto.spec.SecretKeySpec;
 /** BYD cloud client: login + vehicle list (ported from LinkLock's BydCloud/Bangcle codec for interoperability). */
 public final class BydCloudClient {
     private static final String BASE_URL = "https://dilinkappoversea-kr-ali.byd.auto";
-    private static final String APP_NAME_LEGACY = "pyBYD+0.1.dev2+ge0a1f5e27";
-    private static final String APP_NAME_NEW = "BYD";
     private static final String COUNTRY = "KR";
     private static final String LANG = "ko";
     private static final String TIMEZONE = "Asia/Seoul";
@@ -39,7 +37,6 @@ public final class BydCloudClient {
     public String userId = "";
     public String signToken = "";
     public String encryToken = "";
-    private boolean newMethod = false;
 
     public static final class LoginResult {
         public final boolean ok;
@@ -115,18 +112,8 @@ public final class BydCloudClient {
 
     // ===================== account =====================
 
+    // appName은 보내지 않는다: BYD 서버가 appName이 실린 로그인을 1033("네트워크가 사용 중")으로 거부한다 (pyBYD #125).
     public LoginResult login(String identifier, String password) {
-        LoginResult r = loginOnce(identifier, password, newMethod);
-        if (!r.ok && r.error != null && r.error.startsWith("1001") && !newMethod) {
-            newMethod = true;
-            LoginResult r2 = loginOnce(identifier, password, true);
-            if (r2.ok) return r2;
-            return new LoginResult(false, null, r2.error + " [legacy: " + r.error + "]");
-        }
-        return r;
-    }
-
-    private LoginResult loginOnce(String identifier, String password, boolean useNewAppName) {
         try {
             Map<String, String> buildDeviceMap = dp;
             buildDeviceMap.put("imeiMD5", BydCrypto.md5Hex(identifier));
@@ -158,8 +145,6 @@ public final class BydCloudClient {
             for (Object[] kv : inner) {
                 if (kv[1] instanceof String) pairs.add(new String[]{(String) kv[0], (String) kv[1]});
             }
-            String appName = useNewAppName ? APP_NAME_NEW : APP_NAME_LEGACY;
-            pairs.add(new String[]{"appName", appName});
             pairs.add(new String[]{"countryCode", COUNTRY});
             pairs.add(new String[]{"functionType", "pwdLogin"});
             pairs.add(new String[]{"identifier", identifier});
@@ -169,7 +154,6 @@ public final class BydCloudClient {
             String sign = BydCrypto.sha1Mixed(BydCrypto.buildSignString(buildSignPairs(pairs), BydCrypto.md5Hex(password)));
 
             List<Object[]> outer = new ArrayList<>();
-            outer.add(new Object[]{"appName", appName});
             outer.add(new Object[]{"countryCode", COUNTRY});
             outer.add(new Object[]{"encryData", encryData});
             outer.add(new Object[]{"functionType", "pwdLogin"});
