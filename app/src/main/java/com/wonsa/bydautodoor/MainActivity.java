@@ -84,8 +84,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(buildRoot());
         ui.post(poller);
-        if (!hasAllPermissions() && !Prefs.bool(this, "asked_perms", false)) {
-            Prefs.putBool(this, "asked_perms", true);
+        if (!hasAllPermissions() && !Prefs.bool(this, "asked_perms_v2", false)) {
+            Prefs.putBool(this, "asked_perms_v2", true);
             ui.postDelayed(this::requestMissingPermissions, 700);
         }
     }
@@ -304,7 +304,7 @@ public class MainActivity extends Activity {
                     rebuilding = true;
                     swService.setChecked(false);
                     rebuilding = false;
-                    Toast.makeText(this, "블루투스·알림 권한을 먼저 허용해 주세요", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "블루투스·위치·알림 권한을 먼저 허용해 주세요", Toast.LENGTH_SHORT).show();
                     requestMissingPermissions();
                     return;
                 }
@@ -494,6 +494,13 @@ public class MainActivity extends Activity {
         pRow.addView(bPerm);
         pRow.addView(bBat);
         cPerm.addView(pRow);
+        if (Build.VERSION.SDK_INT >= 29) {
+            Button bBg = button("위치 '항상 허용' 설정 (화면 꺼짐·재부팅 대비)", Color.parseColor("#24324A"), this::requestBackgroundLocation);
+            LinearLayout.LayoutParams bgLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bgLp.setMargins(0, dp(8), 0, 0);
+            bBg.setLayoutParams(bgLp);
+            cPerm.addView(bBg);
+        }
         root.addView(cPerm);
 
         // App info / update
@@ -513,6 +520,7 @@ public class MainActivity extends Activity {
         LinearLayout cGuide = card();
         TextView guide = tv("1) 헤드유닛에 링크락 릴레이(com.cseini.bydsniffer)가 설치·실행 중이어야 합니다.\n"
                 + "2) 헤드유닛의 '폰과 동기화' QR을 위 'QR 코드 스캔으로 연동'으로 비추면 연결됩니다.\n"
+                + "※ 릴레이 비콘을 받으려면 블루투스와 함께 위치 권한이 필요합니다(안드로이드 정책). 위치 정보는 수집·전송하지 않습니다.\n"
                 + "3) 'BLE 감시 서비스'를 켜면 인터넷 없이 근접 시 문 열림, 이탈 시 문 잠금이 동작합니다.\n"
                 + "4) 휴대폰이 차 밖으로 충분히 멀어진 뒤 잠기며, 방금 잠근 뒤 15초 안에는 다시 열지 않습니다.\n"
                 + "5) 차 문이 열려 있거나 차가 움직이는 중에는 해제 명령을 보내지 않습니다.\n"
@@ -819,17 +827,7 @@ public class MainActivity extends Activity {
     // ===================== permissions =====================
 
     private String[] missingPermissions() {
-        List<String> l = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 31) {
-            if (checkSelfPermission("android.permission.BLUETOOTH_SCAN") != PackageManager.PERMISSION_GRANTED) l.add("android.permission.BLUETOOTH_SCAN");
-            if (checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED) l.add("android.permission.BLUETOOTH_CONNECT");
-        } else {
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) l.add(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-            l.add("android.permission.POST_NOTIFICATIONS");
-        }
-        return l.toArray(new String[0]);
+        return Perms.missing(this, true);
     }
 
     private boolean hasAllPermissions() {
@@ -850,30 +848,55 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         refreshPerms();
+        if (requestCode != 77) return;
         if (!hasAllPermissions()) {
             Toast.makeText(this, "권한이 없으면 BLE 감시를 켤 수 없습니다", Toast.LENGTH_SHORT).show();
+        } else if (AutoDoorService.running) {
+            // Restart as a foreground service so it picks up the newly granted location access.
+            sendService(AutoDoorService.ACTION_APPLY, null, true);
+        }
+    }
+
+    /** "Allow all the time" — lets detection keep working with the screen off and after a reboot. */
+    private void requestBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < 29 || Perms.backgroundLocation(this)) {
+            Toast.makeText(this, "위치 '항상 허용'이 이미 설정되어 있습니다", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!Perms.fineLocation(this)) {
+            Toast.makeText(this, "먼저 '권한 요청'으로 위치 권한을 허용해 주세요", Toast.LENGTH_SHORT).show();
+            requestMissingPermissions();
+            return;
+        }
+        Toast.makeText(this, "위치 권한을 '항상 허용'으로 바꿔 주세요", Toast.LENGTH_LONG).show();
+        try {
+            requestPermissions(new String[]{Perms.BG_LOCATION}, 78);
+        } catch (Throwable t) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            } catch (Throwable ignored) {
+            }
         }
     }
 
     private void refreshPerms() {
         if (tvPerms == null) return;
-        boolean scan = true, notif = true;
-        if (Build.VERSION.SDK_INT >= 31) {
-            scan = checkSelfPermission("android.permission.BLUETOOTH_SCAN") == PackageManager.PERMISSION_GRANTED
-                    && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED;
-        } else {
-            scan = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        }
-        if (Build.VERSION.SDK_INT >= 33) {
-            notif = checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
-        }
+        boolean bt = Perms.bluetooth(this);
+        boolean loc = Perms.fineLocation(this);
+        boolean notif = Perms.notifications(this);
         String bat = "";
         try {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (pm != null) bat = pm.isIgnoringBatteryOptimizations(getPackageName()) ? " · 배터리 최적화 예외 ✓" : " · 배터리 최적화 예외 필요";
         } catch (Throwable ignored) {
         }
-        tvPerms.setText("블루투스/근접 권한: " + (scan ? "허용 ✓" : "필요 ✗") + "\n알림 권한: " + (notif ? "허용 ✓" : "필요 ✗") + bat);
+        String locLine = !loc ? "필요 ✗ (없으면 릴레이 비콘이 잡히지 않아요)"
+                : Perms.backgroundLocation(this) ? "항상 허용 ✓"
+                : "앱 사용 중에만 허용 — 화면 꺼짐·재부팅 후에도 동작하려면 '항상 허용' 권장";
+        if (loc && !Perms.locationEnabled(this)) locLine += "\n⚠ 폰의 위치(GPS) 설정이 꺼져 있습니다 — 켜야 비콘을 받을 수 있어요";
+        tvPerms.setText("블루투스 권한: " + (bt ? "허용 ✓" : "필요 ✗")
+                + "\n위치 권한(비콘 수신): " + locLine
+                + "\n알림 권한: " + (notif ? "허용 ✓" : "필요 ✗") + bat);
 
         if (swService != null) {
             boolean on = Prefs.serviceOn(this);
@@ -947,7 +970,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (!hasAllPermissions()) {
-            Toast.makeText(this, "블루투스 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "블루투스·위치 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
             requestMissingPermissions();
             return;
         }

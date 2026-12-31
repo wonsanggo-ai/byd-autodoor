@@ -52,6 +52,11 @@ public final class RelayBleClient {
             resolveAddressAndSend(context, json, cb);
             return;
         }
+        start(context, address, json, cb, true);
+    }
+
+    /** @param rescanOnFail when the connection never got as far as writing, scan for the relay and try once more */
+    private static void start(Context context, String address, String json, Callback cb, boolean rescanOnFail) {
         synchronized (LOCK) {
             if (busy) {
                 MAIN.post(() -> cb.onResult(false, "이전 명령을 처리 중이에요"));
@@ -59,7 +64,7 @@ public final class RelayBleClient {
             }
             busy = true;
         }
-        new Session(context.getApplicationContext(), address, json, cb).start();
+        new Session(context.getApplicationContext(), address, json, cb, rescanOnFail).start();
     }
 
     /** Short scan for the relay's connectable advertisement (service UUID 4d18c0de), then sends. */
@@ -119,7 +124,7 @@ public final class RelayBleClient {
                 }
                 String addr = result.getDevice().getAddress();
                 busy = false;
-                send(app, addr, json, cb);
+                start(app, addr, json, cb, false);
             }
 
             @Override
@@ -150,8 +155,11 @@ public final class RelayBleClient {
     private static final class Session extends BluetoothGattCallback {
         private final Context ctx;
         private final String address;
+        private final String json;
         private final byte[] payload;
         private final Callback cb;
+        private final boolean rescanOnFail;
+        private boolean connected = false;
         private final Handler h = MAIN;
 
         private BluetoothGatt gatt;
@@ -190,15 +198,25 @@ public final class RelayBleClient {
             }
         };
 
-        Session(Context ctx, String address, String json, Callback cb) {
+        private final Runnable connectTimeout = new Runnable() {
+            @Override
+            public void run() {
+                if (!finished && !connected) finish(false, "릴레이에 연결하지 못했어요 (가까이에서 다시 시도)");
+            }
+        };
+
+        Session(Context ctx, String address, String json, Callback cb, boolean rescanOnFail) {
             this.ctx = ctx;
             this.address = address;
+            this.json = json;
             this.payload = json.getBytes(StandardCharsets.UTF_8);
             this.cb = cb;
+            this.rescanOnFail = rescanOnFail;
         }
 
         void start() {
             h.postDelayed(timeout, 13000);
+            h.postDelayed(connectTimeout, 6000);
             try {
                 BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
                 BluetoothAdapter adapter = bm != null ? bm.getAdapter() : BluetoothAdapter.getDefaultAdapter();
@@ -218,6 +236,8 @@ public final class RelayBleClient {
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
             if (finished) return;
             if (newState == BluetoothProfile.STATE_CONNECTED) {
+                connected = true;
+                h.removeCallbacks(connectTimeout);
                 boolean ok = false;
                 try {
                     ok = g.requestMtu(512);
@@ -367,6 +387,7 @@ public final class RelayBleClient {
             if (finished) return;
             finished = true;
             h.removeCallbacks(timeout);
+            h.removeCallbacks(connectTimeout);
             h.removeCallbacks(mtuFallback);
             h.removeCallbacks(writeFallback);
             h.removeCallbacks(notifyTimeout);
@@ -381,7 +402,13 @@ public final class RelayBleClient {
             synchronized (LOCK) {
                 busy = false;
             }
-            h.post(() -> cb.onResult(ok, msg));
+            if (!ok && rescanOnFail && !writeStarted) {
+                // Nothing was sent yet (stale/rotated address, non-connectable beacon address, GATT 133...):
+                // look the relay's command advertisement up again and retry once.
+                h.post(() -> resolveAddressAndSend(ctx, json, cb));
+            } else {
+                h.post(() -> cb.onResult(ok, msg));
+            }
         }
     }
 }

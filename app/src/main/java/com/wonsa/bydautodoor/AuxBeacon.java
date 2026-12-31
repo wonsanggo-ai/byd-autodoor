@@ -167,6 +167,25 @@ public final class AuxBeacon {
         Prefs.put(ctx, Prefs.AUX_BEACONS, arr.toString());
     }
 
+    /**
+     * v1.4.2 and older read iBeacon major/minor two bytes too early, so tags registered then were saved under a
+     * wrong key. When such a tag is seen again, rewrite its entry with the real major/minor.
+     * Returns true when the list was changed (caller should save it).
+     */
+    public static boolean migrateLegacy(List<AuxBeacon> list, Protocol.RawIBeacon ib) {
+        if (list == null || ib == null) return false;
+        String key = ibeaconKey(ib.uuidString, ib.major, ib.minor);
+        if (find(list, key) != null) return false;
+        String legacy = ibeaconKey(ib.uuidString, ib.legacyMajor, ib.legacyMinor);
+        if (legacy.equals(key)) return false;
+        AuxBeacon old = find(list, legacy);
+        if (old == null || !old.isIBeacon) return false;
+        old.key = key;
+        old.major = ib.major;
+        old.minor = ib.minor;
+        return true;
+    }
+
     public static AuxBeacon find(List<AuxBeacon> list, String key) {
         if (key == null) return null;
         for (AuxBeacon b : list) {

@@ -205,7 +205,8 @@ public class BydLoginActivity extends Activity {
         tvStatus.setTextColor(AMBER);
         tvStatus.setText("BYD 로그인 중…");
         new Thread(() -> {
-            BydCloudClient client = new BydCloudClient(getApplicationContext());
+            BydCloudClient client = newClient(false);
+            if (client == null) return;
             BydCloudClient.LoginResult r = client.login(email, pass);
             if (!r.ok) {
                 String err = r.error == null ? "" : r.error;
@@ -238,7 +239,25 @@ public class BydLoginActivity extends Activity {
         setBusy(true);
         tvStatus.setTextColor(AMBER);
         tvStatus.setText("차량 목록을 불러오는 중…");
-        new Thread(() -> loadVehiclesWith(BydCloudClient.fromPrefs(getApplicationContext()), Prefs.str(this, Prefs.BYD_UID, "")), "byd-vehicles").start();
+        new Thread(() -> {
+            BydCloudClient client = newClient(true);
+            if (client != null) loadVehiclesWith(client, Prefs.str(this, Prefs.BYD_UID, ""));
+        }, "byd-vehicles").start();
+    }
+
+    /** Builds the cloud client off the UI thread; reports instead of crashing when the codec tables are missing. */
+    private BydCloudClient newClient(boolean fromPrefs) {
+        try {
+            return fromPrefs ? BydCloudClient.fromPrefs(getApplicationContext()) : new BydCloudClient(getApplicationContext());
+        } catch (Throwable t) {
+            runOnUiThread(() -> {
+                setBusy(false);
+                tvStatus.setTextColor(RED);
+                tvStatus.setText("이 빌드에는 BYD 로그인 모듈(bangcle_tables.bin)이 들어 있지 않아 로그인을 쓸 수 없어요.\n"
+                        + "메인 화면에서 QR 코드로 연동하거나 VIN을 직접 입력하세요.");
+            });
+            return null;
+        }
     }
 
     private void loadVehiclesWith(BydCloudClient client, String uid) {

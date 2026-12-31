@@ -145,19 +145,34 @@ public final class Protocol {
         public final int minor;
         public final int txPower;
         public final int rssi;
+        /** major/minor as v1.4.2 and older mis-read them (2 bytes too early); only for migrating saved aux keys. */
+        public final int legacyMajor;
+        public final int legacyMinor;
 
-        RawIBeacon(UUID uuid, int major, int minor, int txPower, int rssi) {
+        RawIBeacon(UUID uuid, int major, int minor, int txPower, int rssi, int legacyMajor, int legacyMinor) {
             this.uuid = uuid;
             this.uuidString = uuid.toString();
             this.major = major;
             this.minor = minor;
             this.txPower = txPower;
             this.rssi = rssi;
+            this.legacyMajor = legacyMajor;
+            this.legacyMinor = legacyMinor;
+        }
+
+        /**
+         * The relay's status word (bit15 always set), or -1 when this is not a relay-style payload.
+         * The relay puts it in minor; major is accepted too so a relay build that uses major keeps working.
+         */
+        public int relayStatus() {
+            if ((minor & 0x8000) != 0) return minor;
+            if ((major & 0x8000) != 0) return major;
+            return -1;
         }
 
         /** True when the advertisement looks like the head-unit relay beacon rather than an aux tag. */
         public boolean isRelayLike(String vin) {
-            if ((minor & 0x8000) == 0) return false;
+            if (relayStatus() < 0) return false;
             boolean uuidMatch = uuid.equals(FALLBACK_BEACON_UUID) || uuid.equals(beaconUuidForVin(vin));
             return txPower == 0xC5 || uuidMatch;
         }
@@ -165,27 +180,30 @@ public final class Protocol {
 
     /**
      * Parses an iBeacon manufacturer payload.
-     * Layout: 02 15 <uuid16> <major2> <minor2> <txPower1>.
+     * Layout: 02 15 <uuid16> <major2> <minor2> <txPower1>  (uuid = d[2..17], major = d[18..19], minor = d[20..21], tx = d[22]).
      */
     public static RawIBeacon parseAnyIBeacon(byte[] d, int rssi) {
-        if (d == null || d.length < 21) return null;
+        if (d == null || d.length < 22) return null;
         if ((d[0] & 0xFF) != 0x02 || (d[1] & 0xFF) != 0x15) return null;
         ByteBuffer bb = ByteBuffer.wrap(d, 2, 16);
         UUID uuid = new UUID(bb.getLong(), bb.getLong());
-        int major = ((d[16] & 0xFF) << 8) | (d[17] & 0xFF);
-        int minor = ((d[18] & 0xFF) << 8) | (d[19] & 0xFF);
+        int major = ((d[18] & 0xFF) << 8) | (d[19] & 0xFF);
+        int minor = ((d[20] & 0xFF) << 8) | (d[21] & 0xFF);
         int tx = d.length >= 23 ? (d[22] & 0xFF) : -1;
-        return new RawIBeacon(uuid, major, minor, tx, rssi);
+        int legacyMajor = ((d[16] & 0xFF) << 8) | (d[17] & 0xFF);
+        return new RawIBeacon(uuid, major, minor, tx, rssi, legacyMajor, major);
     }
 
     /**
      * Parses the relay's iBeacon manufacturer payload (company id 0x004C excluded already).
-     * minor bit15 is always set by the relay head unit.
+     * The returned Beacon.minor is the relay status word (bit15 set, lock/driving/door bits below).
      */
     public static Beacon parseIBeacon(byte[] d, String vin, int rssi) {
         RawIBeacon r = parseAnyIBeacon(d, rssi);
         if (r == null || !r.isRelayLike(vin)) return null;
-        return new Beacon(r.uuid, r.major, r.minor, r.txPower, rssi);
+        int status = r.relayStatus();
+        int other = status == r.minor ? r.major : r.minor;
+        return new Beacon(r.uuid, other, status, r.txPower, rssi);
     }
 
     public static String describeLockState(int minor, boolean recent) {

@@ -331,25 +331,12 @@ public class BeaconRegisterActivity extends Activity {
     // ===================== permissions =====================
 
     private boolean hasBtPermissions() {
-        if (Build.VERSION.SDK_INT >= 31) {
-            return checkSelfPermission("android.permission.BLUETOOTH_SCAN") == PackageManager.PERMISSION_GRANTED
-                    && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED;
-        }
-        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return Perms.scan(this);
     }
 
     private void requestBtPermissions() {
-        List<String> l = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 31) {
-            l.add("android.permission.BLUETOOTH_SCAN");
-            l.add("android.permission.BLUETOOTH_CONNECT");
-        } else {
-            l.add(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-            l.add("android.permission.POST_NOTIFICATIONS");
-        }
-        requestPermissions(l.toArray(new String[0]), 88);
+        String[] miss = Perms.missing(this, true);
+        if (miss.length > 0) requestPermissions(miss, 88);
     }
 
     @Override
@@ -362,8 +349,11 @@ public class BeaconRegisterActivity extends Activity {
     private void refreshPerms() {
         if (tvPerms == null) return;
         boolean ok = hasBtPermissions();
-        tvPerms.setText(ok ? "블루투스 권한: 허용 ✓" : "블루투스 권한이 필요합니다. 권한을 허용한 뒤 다시 시도하세요.");
-        tvPerms.setTextColor(ok ? GREEN : AMBER);
+        boolean locOn = Perms.locationEnabled(this);
+        if (!ok) tvPerms.setText("블루투스·위치 권한이 필요합니다. (비콘 수신에는 '정확한 위치' 권한이 필요해요) 권한을 허용한 뒤 다시 시도하세요.");
+        else if (!locOn) tvPerms.setText("폰의 위치(GPS) 설정이 꺼져 있어 비콘을 받을 수 없습니다. 위치를 켜 주세요.");
+        else tvPerms.setText("블루투스·위치 권한: 허용 ✓");
+        tvPerms.setTextColor(ok && locOn ? GREEN : AMBER);
     }
 
     // ===================== BLE scanning =====================
@@ -376,7 +366,8 @@ public class BeaconRegisterActivity extends Activity {
     private void startScan() {
         if (!hasBtPermissions()) {
             refreshPerms();
-            Toast.makeText(this, "블루투스 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "블루투스·위치 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
+            requestBtPermissions();
             return;
         }
         if (adapter == null) {
@@ -452,6 +443,7 @@ public class BeaconRegisterActivity extends Activity {
             Protocol.RawIBeacon ib = Protocol.parseAnyIBeacon(data, rssi);
             if (ib != null) {
                 if (ib.isRelayLike(vin)) return; // head-unit relay beacon is not an aux tag
+                if (AuxBeacon.migrateLegacy(beacons, ib)) AuxBeacon.save(this, beacons);
                 String key = AuxBeacon.ibeaconKey(ib.uuidString, ib.major, ib.minor);
                 Cand c = candidates.get(key);
                 if (c == null) {

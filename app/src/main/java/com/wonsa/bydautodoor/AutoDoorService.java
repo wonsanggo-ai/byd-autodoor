@@ -50,6 +50,10 @@ public class AutoDoorService extends Service {
     private static final String CH_ID = "autodoor_fg";
     private static final UUID CMD_SVC = UUID.fromString(Protocol.CMD_SERVICE_UUID);
 
+    private static final String LOCATION_OFF = "폰의 위치(GPS) 설정이 꺼져 있어 비콘을 받을 수 없습니다";
+    /** Android silently downgrades a scan that runs longer than 10 minutes, so restart a little earlier. */
+    private static final long SCAN_REFRESH_MS = 8 * 60 * 1000L;
+
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     // ---- state shared with MainActivity (UI polls these) ----
@@ -119,6 +123,9 @@ public class AutoDoorService extends Service {
     private boolean auxAssistWas = false;
     private long lastHoldLogAt = 0;
     private boolean updateCheckBusy = false;
+    private boolean bgLocationWarned = false;
+    /** Last time the relay's connectable command advertisement (service 4d18c0de) was seen. */
+    private long cmdAdAt = 0;
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -269,16 +276,40 @@ public class AutoDoorService extends Service {
 
     private void ensureForeground() {
         Notification n = buildNotification();
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-            } else {
-                startForeground(NOTIF_ID, n);
+        Throwable err = null;
+        if (Build.VERSION.SDK_INT >= 29) {
+            // "location" keeps beacon results flowing while the screen is off. Android 14 refuses that type when the
+            // service is started from the background without "allow all the time", so fall back to connectedDevice.
+            int cd = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+            int[] types = Perms.fineLocation(this)
+                    ? new int[]{cd | ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, cd}
+                    : new int[]{cd};
+            for (int type : types) {
+                try {
+                    startForeground(NOTIF_ID, n, type);
+                    err = null;
+                    boolean loc = (type & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) != 0;
+                    if (!loc && !Perms.backgroundLocation(this) && !bgLocationWarned) {
+                        bgLocationWarned = true;
+                        addLog("백그라운드 위치 권한 없음 — 화면이 꺼지면 비콘 수신이 끊길 수 있어요 (위치 '항상 허용' 권장)");
+                    }
+                    break;
+                } catch (Throwable t) {
+                    err = t;
+                }
             }
+        } else {
+            try {
+                startForeground(NOTIF_ID, n);
+            } catch (Throwable t) {
+                err = t;
+            }
+        }
+        if (err == null) {
             foregroundStarted = true;
             lastNotifText = statusText();
-        } catch (Throwable t) {
-            addLog("포그라운드 시작 실패: " + t.getMessage());
+        } else {
+            addLog("포그라운드 시작 실패: " + err.getMessage());
         }
     }
 
@@ -402,10 +433,7 @@ public class AutoDoorService extends Service {
     // ===================== BLE scan =====================
 
     private boolean hasScanPermission() {
-        if (Build.VERSION.SDK_INT >= 31) {
-            return checkSelfPermission("android.permission.BLUETOOTH_SCAN") == PackageManager.PERMISSION_GRANTED;
-        }
-        return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return Perms.scan(this);
     }
 
     private int desiredScanMode() {
@@ -436,7 +464,7 @@ public class AutoDoorService extends Service {
         lastScanAttempt = SystemClock.uptimeMillis();
         if (!monitorWanted) return;
         if (!hasScanPermission()) {
-            scanError = "블루투스 권한이 필요합니다";
+            scanError = Perms.bluetooth(this) ? "위치 권한이 필요합니다 (비콘 수신용)" : "블루투스 권한이 필요합니다";
             scanning = false;
             return;
         }
@@ -479,7 +507,7 @@ public class AutoDoorService extends Service {
                     .build();
             sc.startScan(filters, settings, scanCallback);
             scanning = true;
-            scanError = "";
+            scanError = Perms.locationEnabled(this) ? "" : LOCATION_OFF;
             scanModeUsed = mode;
             lastScanRestart = SystemClock.uptimeMillis();
         } catch (SecurityException se) {
@@ -507,6 +535,7 @@ public class AutoDoorService extends Service {
                             addLog("릴레이 명령 채널 발견: " + addr);
                         }
                         relayAddrAt = wall;
+                        cmdAdAt = wall;
                         break;
                     }
                 }
@@ -517,6 +546,12 @@ public class AutoDoorService extends Service {
             Protocol.RawIBeacon rawIb = Protocol.parseAnyIBeacon(data, rssi);
             if (rawIb != null) {
                 String auxKey = AuxBeacon.ibeaconKey(rawIb.uuidString, rawIb.major, rawIb.minor);
+                if (findAux(auxKey) == null && AuxBeacon.migrateLegacy(auxBeacons, rawIb)) {
+                    AuxBeacon.save(this, auxBeacons);
+                    auxRaw = Prefs.str(this, Prefs.AUX_BEACONS, "[]");
+                    AUX_SIGNALS.keySet().retainAll(auxKeys());
+                    addLog("보조 비콘 식별값 보정 (major/minor 재계산)");
+                }
                 if (findAux(auxKey) != null) handleAuxSignal(auxKey, rssi, wall);
             }
             if (addr != null) {
@@ -527,7 +562,9 @@ public class AutoDoorService extends Service {
             if (data == null) return;
             Protocol.Beacon b = Protocol.parseIBeacon(data, Prefs.str(this, Prefs.VIN, ""), rssi);
             if (b != null) {
-                if (addr != null && !addr.equals(relayAddr)) {
+                // The beacon may be sent from a different (non-connectable) address than the command channel.
+                // Only use the beacon's address for commands when no command advertisement was seen lately.
+                if (addr != null && wall - cmdAdAt > 30000) {
                     relayAddr = addr;
                     relayAddrAt = wall;
                 }
@@ -588,8 +625,11 @@ public class AutoDoorService extends Service {
             if (up - lastScanAttempt >= 2500) startScan(want);
         } else if (want != scanModeUsed && up - lastScanRestart >= 2500) {
             restartScan(want);
-        } else if (up - lastScanRestart >= 600000L) {
+        } else if (up - lastScanRestart >= SCAN_REFRESH_MS) {
             restartScan(want);
+        }
+        if (scanning && (scanError.isEmpty() || LOCATION_OFF.equals(scanError))) {
+            scanError = Perms.locationEnabled(this) ? "" : LOCATION_OFF;
         }
 
         int nearRssi = Prefs.integer(this, Prefs.NEAR_RSSI, -67);
@@ -778,7 +818,8 @@ public class AutoDoorService extends Service {
         String kr = "UNLOCK".equals(action) ? "해제" : "잠금";
         addLog((manual ? "수동 " : "자동 ") + kr + " 명령 전송…");
         updateNotification(true);
-        String addr = relayAddr == null ? "" : relayAddr;
+        // BLE addresses rotate; a stale one only wastes the connect timeout, so let the client re-scan instead.
+        String addr = relayAddr != null && now - relayAddrAt < 60000 ? relayAddr : "";
         RelayBleClient.send(this, addr, json, (ok, msg) -> {
             commandInFlight = false;
             String act = lastCommandAction;
